@@ -1,0 +1,162 @@
+/**
+ * Smoke test against a running server with a FRESH (empty) database.
+ * Usage: BASE_URL=http://localhost:3000 node scripts/smoke.mjs
+ */
+const BASE = process.env.BASE_URL || "http://localhost:3000";
+let cookie = "";
+let failures = 0;
+
+function check(name, condition, extra = "") {
+  if (condition) {
+    console.log(`  PASS  ${name}`);
+  } else {
+    failures += 1;
+    console.log(`  FAIL  ${name} ${extra}`);
+  }
+}
+
+async function call(path, options = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: options.method || "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    redirect: "manual",
+  });
+  const setCookie = res.headers.get("set-cookie");
+  if (setCookie) cookie = setCookie.split(";")[0];
+  const text = await res.text();
+  let data = {};
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { raw: text };
+  }
+  return { status: res.status, data, headers: res.headers };
+}
+
+console.log(`Smoke test against ${BASE}`);
+
+// 1. Home redirects to login when logged out
+{
+  const res = await fetch(`${BASE}/`, { redirect: "manual" });
+  check("GET / redirects to /login when logged out", [307, 308].includes(res.status) && (res.headers.get("location") || "").includes("/login"), `status=${res.status}`);
+}
+
+// 2. API protected
+{
+  const { status } = await call("/api/projects");
+  check("GET /api/projects without login -> 401", status === 401, `status=${status}`);
+}
+
+// 3. First-time setup state
+{
+  const { data } = await call("/api/me");
+  check("GET /api/me hasUser=false on fresh DB", data.hasUser === false && data.user === null, JSON.stringify(data));
+}
+
+// 4. Setup creates user + session
+{
+  const { status, data } = await call("/api/setup", {
+    method: "POST",
+    body: { loginId: "kartic-test", password: "test-password-123" },
+  });
+  check("POST /api/setup creates user", status === 201 && data.user?.loginId === "kartic-test", `status=${status}`);
+  check("Session cookie set", cookie.startsWith("seo_crm_session="));
+}
+
+// 5. Setup blocked second time
+{
+  const { status } = await call("/api/setup", {
+    method: "POST",
+    body: { loginId: "dusra", password: "whatever-123" },
+  });
+  check("POST /api/setup again -> 409", status === 409, `status=${status}`);
+}
+
+// 6. Add project
+let projectId;
+{
+  const { status, data } = await call("/api/projects", {
+    method: "POST",
+    body: { name: "Test Dental Clinic", website: "https://example.com", client: "Test Client", location: "Mathura", notes: "smoke" },
+  });
+  projectId = data.project?.id;
+  check("POST /api/projects", status === 201 && Boolean(projectId), `status=${status}`);
+}
+
+// 7. Add tasks
+let taskId;
+{
+  const { status, data } = await call("/api/tasks", {
+    method: "POST",
+    body: { project_id: projectId, title: "Website audit karo", category: "Website Audit", priority: "high" },
+  });
+  taskId = data.task?.id;
+  check("POST /api/tasks (pending by default)", status === 201 && data.task?.status === "pending", `status=${status}`);
+  const second = await call("/api/tasks", {
+    method: "POST",
+    body: { project_id: projectId, title: "GBP post publish", category: "GBP Post" },
+  });
+  check("POST /api/tasks second task", second.status === 201);
+}
+
+// 8. Status flow pending -> in_progress -> done
+{
+  const a = await call(`/api/tasks/${taskId}`, { method: "PUT", body: { status: "in_progress" } });
+  check("Task -> in_progress", a.data.task?.status === "in_progress");
+  const b = await call(`/api/tasks/${taskId}`, { method: "PUT", body: { status: "done" } });
+  check("Task -> done with completed_at", b.data.task?.status === "done" && Boolean(b.data.task?.completed_at));
+}
+
+// 9. Work log with auto timestamp
+{
+  const { status, data } = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "GBP Post", description: "GBP par 2 posts publish kiye" },
+  });
+  check("POST /api/logs auto date-time", status === 201 && Boolean(data.log?.created_at), `status=${status}`);
+  const list = await call(`/api/logs?projectId=${projectId}`);
+  check("GET /api/logs?projectId", list.data.logs?.length === 1);
+}
+
+// 10. Dashboard
+{
+  const { status, data } = await call("/api/dashboard");
+  check(
+    "GET /api/dashboard counts + today logs",
+    status === 200 && data.stats?.projects === 1 && data.stats?.done === 1 && data.stats?.todayLogs === 1,
+    JSON.stringify(data.stats)
+  );
+}
+
+// 11. Monthly report
+{
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date());
+  const { status, data } = await call(`/api/report?projectId=${projectId}&month=${month}`);
+  check(
+    "GET /api/report has English report text",
+    status === 200 &&
+      data.text?.includes("Monthly SEO Work Report") &&
+      data.text?.includes("GBP par 2 posts publish kiye") &&
+      data.text?.includes("Tasks Completed"),
+    `status=${status}`
+  );
+}
+
+// 12. Logout + wrong password + correct login
+{
+  await call("/api/logout", { method: "POST" });
+  cookie = "";
+  const wrong = await call("/api/login", { method: "POST", body: { loginId: "kartic-test", password: "galat" } });
+  check("Login with wrong password -> 401", wrong.status === 401, `status=${wrong.status}`);
+  const right = await call("/api/login", { method: "POST", body: { loginId: "kartic-test", password: "test-password-123" } });
+  check("Login with correct password", right.status === 200 && right.data.user?.loginId === "kartic-test");
+  const home = await fetch(`${BASE}/`, { headers: { Cookie: cookie }, redirect: "manual" });
+  check("GET / after login -> 200 dashboard", home.status === 200, `status=${home.status}`);
+}
+
+console.log(failures === 0 ? "\nAll smoke tests passed ✓" : `\n${failures} smoke test(s) FAILED`);
+process.exit(failures === 0 ? 0 : 1);

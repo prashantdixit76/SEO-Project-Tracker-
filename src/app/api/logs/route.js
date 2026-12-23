@@ -1,0 +1,35 @@
+import { store } from "@/lib/db";
+import { json, error, readBody, cleanString, requireAuth } from "@/lib/api";
+import { CATEGORIES, istDateString } from "@/lib/util";
+
+export async function GET(request) {
+  const { response } = await requireAuth();
+  if (response) return response;
+  const params = new URL(request.url).searchParams;
+  const projectId = params.get("projectId");
+  const date = params.get("date"); // YYYY-MM-DD (IST)
+  const search = (params.get("search") || "").toLowerCase();
+  let logs = await store.listLogs(projectId || undefined);
+  if (date) logs = logs.filter((l) => istDateString(l.created_at) === date);
+  if (search) {
+    logs = logs.filter(
+      (l) =>
+        l.description.toLowerCase().includes(search) ||
+        l.category.toLowerCase().includes(search)
+    );
+  }
+  return json({ logs });
+}
+
+export async function POST(request) {
+  const { response } = await requireAuth();
+  if (response) return response;
+  const body = await readBody(request);
+  const description = cleanString(body.description);
+  if (!description) return error("Kya kaam kiya, wo likho.");
+  const projectId = cleanString(body.project_id, 100);
+  if (!projectId || !(await store.getProject(projectId))) return error("Project chuno.", 400);
+  const category = CATEGORIES.includes(body.category) ? body.category : "Other";
+  const log = await store.createLog({ project_id: projectId, category, description });
+  return json({ log }, 201);
+}
