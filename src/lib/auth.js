@@ -47,7 +47,7 @@ function sign(payloadB64) {
 
 export function createSessionToken(user) {
   const payload = Buffer.from(
-    JSON.stringify({ uid: user.id, loginId: user.login_id, exp: Date.now() + SESSION_MAX_AGE * 1000 })
+    JSON.stringify({ uid: user.id, email: user.email || user.login_id, loginId: user.email || user.login_id, exp: Date.now() + SESSION_MAX_AGE * 1000 })
   ).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
@@ -90,7 +90,7 @@ export async function clearSessionCookie() {
   });
 }
 
-/** Returns { uid, loginId } for the logged-in user, or null. */
+/** Returns { uid, email, loginId } for the logged-in user, or null. */
 export async function getSession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;

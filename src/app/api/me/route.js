@@ -5,9 +5,10 @@ import { json } from "@/lib/api";
 export async function GET() {
   const session = await getSession();
   const userCount = await store.countUsers();
+  const email = session ? session.email || session.loginId : null;
   return json({
     hasUser: userCount > 0,
-    user: session ? { loginId: session.loginId } : null,
+    user: session ? { email, loginId: email } : null,
     storageMode,
   });
 }

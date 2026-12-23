@@ -5,7 +5,12 @@ work log (with date and time) and month-end reports — all in one place.
 The entire interface is in professional English.
 
 - **Login first:** the site opens on the login page. On first use, you set up
-  your Login ID and password; the dashboard opens only after login.
+  your account with your email address and password; the dashboard opens only
+  after login. Password fields have an eye icon to show/hide the password.
+- **Forgot password:** use "Forgot password?" on the login page, enter your
+  account email, and a password reset link (valid for 30 minutes, single use)
+  is emailed to you. This requires Resend to be connected (see
+  `RESEND_API_KEY` below).
 - **Dashboard:** all projects, pending / in-progress / done counts, today's
   work, and tasks that need attention (stuck or overdue).
 - **Projects:** add / edit / delete (name, website, client, location, notes).
@@ -54,9 +59,11 @@ npm run smoke                # in another terminal
 | Variable | Description |
 |---|---|
 | `DATABASE_URL` | Neon Postgres connection string. Set automatically when Neon storage is added on Vercel. **Required in production** — permanent data is stored here. Tables are created automatically on first use. |
+| `RESEND_API_KEY` | Resend API key used to send password reset emails. **Required for the Forgot Password feature.** On Vercel, connect Resend (Marketplace/Integrations) or create a key at resend.com and add it here. Without it, reset requests are accepted but no email is sent. |
+| `EMAIL_FROM` | Optional sender for reset emails, e.g. `SEO Project CRM <noreply@yourdomain.com>`. Defaults to `SEO Project CRM <onboarding@resend.dev>`. Note: Resend's shared `onboarding@resend.dev` sender can only deliver to the Resend account owner's email address until you verify your own domain in Resend — verify a domain and set `EMAIL_FROM` to an address on it for unrestricted delivery. |
 | `SESSION_SECRET` | Secret key used to sign login sessions. Use a long random string, e.g. generated with `openssl rand -hex 32`. **Always set this in production.** If it is not set, the app derives a secret from `DATABASE_URL` (sessions still work, but a separate secret is safer). |
 
-Both are listed in `.env.example`. For local development, create `.env.local`.
+All are listed in `.env.example`. For local development, create `.env.local`.
 
 ## Deployment (GitHub → Vercel)
 
@@ -75,18 +82,25 @@ Both are listed in `.env.example`. For local development, create `.env.local`.
    This sets `DATABASE_URL` automatically.
 4. Under **Settings → Environment Variables**, add `SESSION_SECRET`
    (a long random string, for both Production and Preview).
+4b. Connect **Resend** for password reset emails: in the Vercel project,
+   open **Integrations/Marketplace → Resend** and connect it (this sets
+   `RESEND_API_KEY`), or create an API key at resend.com and add
+   `RESEND_API_KEY` manually. Optionally verify your domain in Resend and
+   set `EMAIL_FROM`.
 5. **Deploy.** Open the site link — the login page will appear. Set up your
-   Login ID and password on first use, and the dashboard will open.
+   email address and password on first use, and the dashboard will open.
 
 After that, every push to GitHub will deploy a new version on Vercel
 automatically. Data remains safe in Neon.
 
 ## Important notes
 
-- This is a **single-user** app — only one Login ID is created (during
-  first-time setup). The password is stored hashed (scrypt), never in
-  plain text.
-- If you forget the password, delete the row in the `users` table in the
-  Neon database and run setup again (projects, tasks and logs remain safe).
-  Keep your password recorded somewhere safe.
+- This is a **single-user** app — only one account (email + password) is
+  created during first-time setup. The password is stored hashed (scrypt),
+  never in plain text. Password reset tokens are stored only as SHA-256
+  hashes, expire after 30 minutes and can be used once.
+- If you forget the password, use "Forgot password?" on the login page
+  (requires `RESEND_API_KEY`, see above). As a last resort, delete the row
+  in the `users` table in the Neon database and run setup again (projects,
+  tasks and logs remain safe).
 - All dates and times are shown in **Asia/Kolkata (IST)**.

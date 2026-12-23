@@ -17,3 +17,11 @@ export function validateTaskBody(body) {
     link: cleanString(body.link, 500),
   };
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Returns the normalised (trimmed, lowercase) email, or "" if invalid. */
+export function normalizeEmail(value) {
+  const email = cleanString(value, 254).toLowerCase();
+  return EMAIL_PATTERN.test(email) ? email : "";
+}
