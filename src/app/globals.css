@@ -183,7 +183,7 @@ p { margin: 0 0 8px; }
 label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px; }
 
-input[type="text"], input[type="password"], input[type="email"], input[type="date"], input[type="month"],
+input[type="text"], input[type="password"], input[type="date"], input[type="month"],
 input[type="search"], input[type="url"], select, textarea {
   width: 100%;
   border: 1px solid var(--border);
@@ -216,14 +216,6 @@ textarea { min-height: 78px; resize: vertical; }
   margin-bottom: 12px;
 }
 
-.success-box {
-  background: var(--green-soft);
-  color: var(--green);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 14px;
-  margin-bottom: 12px;
-}
 
 label.field > span.password-wrap { display: block; position: relative; margin-bottom: 0; }
 .password-wrap input { padding-right: 46px; }
@@ -247,15 +239,6 @@ label.field > span.password-wrap { display: block; position: relative; margin-bo
 .password-toggle:hover { color: var(--text); background: #f1f5f9; }
 .password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.link-btn {
-  border: none;
-  background: transparent;
-  padding: 0;
-  font: inherit;
-  color: var(--accent);
-  cursor: pointer;
-}
-.link-btn:hover { text-decoration: underline; }
 
 .toast {
   position: fixed;

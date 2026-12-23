@@ -84,7 +84,7 @@ export default function App({ loginId }) {
           </button>
         ))}
         <div className="sidebar-foot">
-          <div style={{ marginBottom: 8 }}>Account: {loginId}</div>
+          <div style={{ marginBottom: 8 }}>Login: {loginId}</div>
           <button className="btn btn-sm" onClick={logout}>
             Logout
           </button>

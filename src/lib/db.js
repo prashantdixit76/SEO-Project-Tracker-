@@ -42,18 +42,7 @@ async function getSql() {
       await sql`CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         login_id TEXT UNIQUE NOT NULL,
-        email TEXT,
         password_hash TEXT NOT NULL,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      )`;
-      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT`;
-      await sql`CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email) WHERE email IS NOT NULL`;
-      await sql`CREATE TABLE IF NOT EXISTS password_resets (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        token_hash TEXT UNIQUE NOT NULL,
-        expires_at TIMESTAMPTZ NOT NULL,
-        used_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
       await sql`CREATE TABLE IF NOT EXISTS projects (
@@ -97,7 +86,7 @@ async function getSql() {
 function normalizeRow(row) {
   if (!row) return row;
   const out = { ...row };
-  for (const key of ["created_at", "updated_at", "completed_at", "expires_at", "used_at"]) {
+  for (const key of ["created_at", "updated_at", "completed_at"]) {
     if (out[key] instanceof Date) out[key] = out[key].toISOString();
   }
   return out;
@@ -111,47 +100,16 @@ const neonStore = {
   },
   async getUserByLogin(loginId) {
     const sql = await getSql();
-    const rows = await sql`SELECT * FROM users WHERE login_id = ${loginId} OR email = ${loginId} LIMIT 1`;
+    const rows = await sql`SELECT * FROM users WHERE login_id = ${loginId} LIMIT 1`;
     return rows[0] ? normalizeRow(rows[0]) : null;
   },
-  async getUserByEmail(email) {
-    const sql = await getSql();
-    const rows = await sql`SELECT * FROM users WHERE email = ${email} LIMIT 1`;
-    return rows[0] ? normalizeRow(rows[0]) : null;
-  },
-  async createUser(email, passwordHash) {
+  async createUser(loginId, passwordHash) {
     const sql = await getSql();
     const rows = await sql`
-      INSERT INTO users (id, login_id, email, password_hash)
-      VALUES (${newId()}, ${email}, ${email}, ${passwordHash})
+      INSERT INTO users (id, login_id, password_hash)
+      VALUES (${newId()}, ${loginId}, ${passwordHash})
       RETURNING *`;
     return normalizeRow(rows[0]);
-  },
-  async updateUserPassword(userId, passwordHash) {
-    const sql = await getSql();
-    const rows = await sql`
-      UPDATE users SET password_hash = ${passwordHash} WHERE id = ${userId} RETURNING *`;
-    return rows[0] ? normalizeRow(rows[0]) : null;
-  },
-  async createPasswordReset(userId, tokenHash, expiresAt) {
-    const sql = await getSql();
-    await sql`UPDATE password_resets SET used_at = now() WHERE user_id = ${userId} AND used_at IS NULL`;
-    const rows = await sql`
-      INSERT INTO password_resets (id, user_id, token_hash, expires_at)
-      VALUES (${newId()}, ${userId}, ${tokenHash}, ${expiresAt})
-      RETURNING *`;
-    return normalizeRow(rows[0]);
-  },
-  async getPasswordResetByHash(tokenHash) {
-    const sql = await getSql();
-    const rows = await sql`SELECT * FROM password_resets WHERE token_hash = ${tokenHash} LIMIT 1`;
-    return rows[0] ? normalizeRow(rows[0]) : null;
-  },
-  async markPasswordResetUsed(id) {
-    const sql = await getSql();
-    const rows = await sql`
-      UPDATE password_resets SET used_at = now() WHERE id = ${id} AND used_at IS NULL RETURNING *`;
-    return rows[0] ? normalizeRow(rows[0]) : null;
   },
 
   async listProjects() {
@@ -278,10 +236,9 @@ function readJsonDb() {
       projects: parsed.projects || [],
       tasks: parsed.tasks || [],
       work_logs: parsed.work_logs || [],
-      password_resets: parsed.password_resets || [],
     };
   } catch {
-    return { users: [], projects: [], tasks: [], work_logs: [], password_resets: [] };
+    return { users: [], projects: [], tasks: [], work_logs: [] };
   }
 }
 
@@ -296,53 +253,14 @@ const jsonStore = {
     return readJsonDb().users.length;
   },
   async getUserByLogin(loginId) {
-    return readJsonDb().users.find((u) => u.login_id === loginId || u.email === loginId) || null;
+    return readJsonDb().users.find((u) => u.login_id === loginId) || null;
   },
-  async getUserByEmail(email) {
-    return readJsonDb().users.find((u) => u.email === email) || null;
-  },
-  async createUser(email, passwordHash) {
+  async createUser(loginId, passwordHash) {
     const db = readJsonDb();
-    const user = { id: newId(), login_id: email, email, password_hash: passwordHash, created_at: nowIso() };
+    const user = { id: newId(), login_id: loginId, password_hash: passwordHash, created_at: nowIso() };
     db.users.push(user);
     writeJsonDb(db);
     return user;
-  },
-  async updateUserPassword(userId, passwordHash) {
-    const db = readJsonDb();
-    const user = db.users.find((u) => u.id === userId);
-    if (!user) return null;
-    user.password_hash = passwordHash;
-    writeJsonDb(db);
-    return user;
-  },
-  async createPasswordReset(userId, tokenHash, expiresAt) {
-    const db = readJsonDb();
-    for (const reset of db.password_resets) {
-      if (reset.user_id === userId && !reset.used_at) reset.used_at = nowIso();
-    }
-    const reset = {
-      id: newId(),
-      user_id: userId,
-      token_hash: tokenHash,
-      expires_at: expiresAt,
-      used_at: null,
-      created_at: nowIso(),
-    };
-    db.password_resets.push(reset);
-    writeJsonDb(db);
-    return reset;
-  },
-  async getPasswordResetByHash(tokenHash) {
-    return readJsonDb().password_resets.find((r) => r.token_hash === tokenHash) || null;
-  },
-  async markPasswordResetUsed(id) {
-    const db = readJsonDb();
-    const reset = db.password_resets.find((r) => r.id === id && !r.used_at);
-    if (!reset) return null;
-    reset.used_at = nowIso();
-    writeJsonDb(db);
-    return reset;
   },
 
   async listProjects() {
