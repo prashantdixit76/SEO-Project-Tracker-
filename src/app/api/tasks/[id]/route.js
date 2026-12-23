@@ -7,11 +7,11 @@ export async function PUT(request, { params }) {
   if (response) return response;
   const { id } = await params;
   const existing = await store.getTask(id);
-  if (!existing) return error("Task nahi mila.", 404);
+  if (!existing) return error("Task not found.", 404);
   const body = await readBody(request);
   // Allow partial updates (e.g. status-only change from the dashboard).
   const data = validateTaskBody({ ...existing, ...body });
-  if (!data.title) return error("Task likho.");
+  if (!data.title) return error("Please enter the task.");
   const completedAt =
     data.status === "done"
       ? existing.status === "done" && existing.completed_at
@@ -27,6 +27,6 @@ export async function DELETE(request, { params }) {
   if (response) return response;
   const { id } = await params;
   const deleted = await store.deleteTask(id);
-  if (!deleted) return error("Task nahi mila.", 404);
+  if (!deleted) return error("Task not found.", 404);
   return json({ ok: true });
 }

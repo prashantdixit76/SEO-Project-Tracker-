@@ -9,6 +9,6 @@ export async function api(path, options = {}) {
     throw new Error("Login required");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Kuch galat ho gaya.");
+  if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
   return data;
 }

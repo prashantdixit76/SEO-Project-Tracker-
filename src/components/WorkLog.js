@@ -38,10 +38,10 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
   }, [load, refreshKey, search]);
 
   async function deleteLog(log) {
-    if (!confirm("Ye work log entry delete kar dein?")) return;
+    if (!confirm("Delete this work log entry?")) return;
     try {
       await api(`/api/logs/${log.id}`, { method: "DELETE" });
-      showToast("Entry delete ho gayi");
+      showToast("Entry deleted successfully");
       load();
     } catch (err) {
       showToast(err.message);
@@ -65,7 +65,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
     <div>
       <div className="filters">
         <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
-          <option value="">Saare projects</option>
+          <option value="">All Projects</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
@@ -74,7 +74,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
         <input
           type="search"
           className="grow"
-          placeholder="Kaam search karo…"
+          placeholder="Search work entries…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -87,28 +87,28 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
               setSearch("");
             }}
           >
-            Filter hatao
+            Clear Filters
           </button>
         )}
         <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
-          + Aaj ka kaam add karo
+          + Add Today's Work
         </button>
       </div>
 
       {error && <div className="error-box">{error}</div>}
       {!logs ? (
-        <p className="muted">Work log load ho raha hai…</p>
+        <p className="muted">Loading work log…</p>
       ) : logs.length === 0 ? (
         <Empty>
           {projectFilter || dateFilter || search
-            ? "Filter se koi entry nahi mili."
-            : "Abhi koi kaam log nahi hua. Aaj ka pehla kaam add karo."}
+            ? "No entries match the selected filters."
+            : "No work has been logged yet. Add today's first entry."}
         </Empty>
       ) : (
         grouped.map(([date, entries]) => (
           <div className="card" key={date}>
             <h2>
-              {date === today ? "Aaj — " : ""}
+              {date === today ? "Today — " : ""}
               {formatDateOnly(date)}
               <span className="muted small"> ({entries.length} {entries.length === 1 ? "entry" : "entries"})</span>
             </h2>
@@ -134,7 +134,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
 
       {modal && (
         <Modal
-          title={modal.type === "add" ? "Aaj ka kaam add karo" : "Work log edit karo"}
+          title={modal.type === "add" ? "Add Today's Work" : "Edit Work Log Entry"}
           onClose={() => setModal(null)}
         >
           <LogForm

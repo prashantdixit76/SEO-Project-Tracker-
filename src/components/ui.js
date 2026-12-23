@@ -8,7 +8,7 @@ export function Modal({ title, onClose, children }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="row-between" style={{ marginBottom: 14 }}>
           <h2 style={{ margin: 0 }}>{title}</h2>
-          <button className="btn btn-sm" onClick={onClose} aria-label="Band karo">
+          <button className="btn btn-sm" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>

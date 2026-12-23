@@ -42,9 +42,9 @@ export default function Report({ projects, showToast }) {
     if (!report) return;
     try {
       await navigator.clipboard.writeText(report.text);
-      showToast("Report copy ho gayi ✓ Ab kahin bhi paste kar do");
+      showToast("Report copied successfully ✓ You can now paste it anywhere");
     } catch {
-      showToast("Copy nahi hua. Report select karke manually copy karo.");
+      showToast("Copy failed. Please select the report text and copy it manually.");
     }
   }
 
@@ -58,20 +58,19 @@ export default function Report({ projects, showToast }) {
     a.download = `${safeName}-SEO-Report-${month}.md`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Report download ho gayi ✓");
+    showToast("Report downloaded successfully ✓");
   }
 
   if (projects.length === 0) {
-    return <Empty>Report ke liye pehle ek project add karo.</Empty>;
+    return <Empty>Please add a project first to generate a report.</Empty>;
   }
 
   return (
     <div>
       <div className="card">
-        <h2>Monthly Report banao</h2>
+        <h2>Generate Monthly Report</h2>
         <p className="muted small">
-          Project aur month chuno — report apne aap ban jayegi (date-wise kaam, category summary,
-          done tasks). Report professional English me hogi, seedha bhej sakte ho.
+          Select a project and month — the report will be generated automatically (date-wise work details, category summary and completed tasks), ready to send.
         </p>
         <div className="filters" style={{ marginTop: 12, marginBottom: 0 }}>
           <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
@@ -81,7 +80,7 @@ export default function Report({ projects, showToast }) {
           </select>
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
           <button className="btn btn-primary" onClick={copyReport} disabled={!report || busy}>
-            📋 Copy karo
+            📋 Copy Report
           </button>
           <button className="btn" onClick={downloadReport} disabled={!report || busy}>
             ⬇ Download (.md)
@@ -106,7 +105,7 @@ export default function Report({ projects, showToast }) {
           <div className="report-text">{report.text}</div>
         </div>
       )}
-      {busy && !report && <p className="muted">Report ban rahi hai…</p>}
+      {busy && !report && <p className="muted">Generating report…</p>}
     </div>
   );
 }

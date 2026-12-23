@@ -92,7 +92,7 @@ let taskId;
 {
   const { status, data } = await call("/api/tasks", {
     method: "POST",
-    body: { project_id: projectId, title: "Website audit karo", category: "Website Audit", priority: "high" },
+    body: { project_id: projectId, title: "Complete the website audit", category: "Website Audit", priority: "high" },
   });
   taskId = data.task?.id;
   check("POST /api/tasks (pending by default)", status === 201 && data.task?.status === "pending", `status=${status}`);
@@ -115,7 +115,7 @@ let taskId;
 {
   const { status, data } = await call("/api/logs", {
     method: "POST",
-    body: { project_id: projectId, category: "GBP Post", description: "GBP par 2 posts publish kiye" },
+    body: { project_id: projectId, category: "GBP Post", description: "Published 2 Google Business Profile posts" },
   });
   check("POST /api/logs auto date-time", status === 201 && Boolean(data.log?.created_at), `status=${status}`);
   const list = await call(`/api/logs?projectId=${projectId}`);
@@ -140,7 +140,7 @@ let taskId;
     "GET /api/report has English report text",
     status === 200 &&
       data.text?.includes("Monthly SEO Work Report") &&
-      data.text?.includes("GBP par 2 posts publish kiye") &&
+      data.text?.includes("Published 2 Google Business Profile posts") &&
       data.text?.includes("Tasks Completed"),
     `status=${status}`
   );
@@ -150,7 +150,7 @@ let taskId;
 {
   await call("/api/logout", { method: "POST" });
   cookie = "";
-  const wrong = await call("/api/login", { method: "POST", body: { loginId: "kartic-test", password: "galat" } });
+  const wrong = await call("/api/login", { method: "POST", body: { loginId: "kartic-test", password: "wrong-password" } });
   check("Login with wrong password -> 401", wrong.status === 401, `status=${wrong.status}`);
   const right = await call("/api/login", { method: "POST", body: { loginId: "kartic-test", password: "test-password-123" } });
   check("Login with correct password", right.status === 200 && right.data.user?.loginId === "kartic-test");

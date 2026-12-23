@@ -1,87 +1,92 @@
 # SEO Project CRM
 
-Kartic ka personal CRM — SEO job ke 7–8 projects, unke tasks, daily work log
-(date + time ke saath) aur month-end report, sab ek jagah.
+Kartic's personal CRM for managing 7–8 SEO projects, their tasks, a daily
+work log (with date and time) and month-end reports — all in one place.
+The entire interface is in professional English.
 
-- **Login first:** site khulte hi login page aata hai. Pehli baar apna Login ID
-  aur Password set karna hota hai; dashboard sirf login ke baad khulta hai.
-- **Dashboard:** saare projects, pending / in-progress / done counts, aaj ka
-  kaam, aur atke hue (stuck/overdue) tasks.
-- **Projects:** add / edit / delete (naam, website, client, location, notes).
-- **Tasks:** har project ke andar ek-ek karke task add karo — status
-  Pending → In Progress → Done/Approved (wapas bhi kar sakte ho), priority,
-  due date, notes/link. Ready-made SEO categories: Website Audit, Keyword
+- **Login first:** the site opens on the login page. On first use, you set up
+  your Login ID and password; the dashboard opens only after login.
+- **Dashboard:** all projects, pending / in-progress / done counts, today's
+  work, and tasks that need attention (stuck or overdue).
+- **Projects:** add / edit / delete (name, website, client, location, notes).
+- **Tasks:** add tasks one by one inside each project — status
+  Pending → In Progress → Done/Approved (can be moved back), priority,
+  due date, notes/link. Built-in SEO categories: Website Audit, Keyword
   Research, Location Page, Content, On-Page SEO, Technical SEO, Backlinks,
   Ranking Check, GBP Post, GBP Optimisation, Other.
-- **Daily Work Log:** "+ Aaj ka kaam" — project + category chuno, kya kiya
-  likho, date/time (India time) apne aap lag jata hai. Project aur date se
-  filter, search, edit/delete.
-- **Monthly Report:** project + month chuno — date-wise kaam, category-wise
-  summary aur done tasks ke saath professional English report ready.
-  **Copy** button se copy karke kahin bhi paste karo, ya **Download** (.md).
+- **Daily Work Log:** "+ Add Today's Work" — select the project and category,
+  describe the work completed, and the date/time (India time) is recorded
+  automatically. Filter by project and date, search, edit/delete.
+- **Monthly Report:** select a project and month to generate a professional
+  English report with date-wise work details, a category summary and
+  completed tasks. Use **Copy Report** to paste it anywhere, or
+  **Download** (.md).
 
-Tech: Next.js (App Router) + Neon Postgres. Mobile responsive hai — phone se
-bhi update kar sakte ho.
+Tech: Next.js (App Router) + Neon Postgres. Mobile responsive — updates can
+be made from a phone.
 
 ---
 
-## Local par chalana (development)
+## Running locally (development)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Phir browser me `http://localhost:3000` kholo. Pehli baar Login ID + Password
-set karne ka form aayega.
+Then open `http://localhost:3000` in your browser. On first use, the account
+setup form will appear.
 
-> **Local data:** agar `DATABASE_URL` set nahi hai to app ek local JSON file
-> (`data/db.json`) me data rakhta hai, taaki local testing chal sake.
-> **Production (Vercel) par ye file permanent nahi hoti** — wahan Neon
-> Postgres (`DATABASE_URL`) zaroor lagana hai, warna data udd jayega.
+> **Local data:** if `DATABASE_URL` is not set, the app stores data in a
+> local JSON file (`data/db.json`) so local testing works.
+> **In production (Vercel) this file is not permanent** — Neon Postgres
+> (`DATABASE_URL`) must be connected there, otherwise data will be lost.
 
-Smoke test (server chalu hona chahiye, fresh/empty DB par):
+Smoke test (server must be running, on a fresh/empty database):
 
 ```bash
-npm run build && npm start   # ek terminal me
-npm run smoke                # dusre terminal me
+npm run build && npm start   # in one terminal
+npm run smoke                # in another terminal
 ```
 
-## Environment variables (Vercel par set karne hain)
+## Environment variables (set on Vercel)
 
-| Variable | Kya hai |
+| Variable | Description |
 |---|---|
-| `DATABASE_URL` | Neon Postgres connection string. Vercel me Neon storage add karne par ye apne aap set ho jata hai. **Production me zaroori hai** — permanent data isi me rahega. Tables pehle use par apne aap ban jati hain. |
-| `SESSION_SECRET` | Login session sign karne ki secret key. Lambi random string rakho, e.g. `openssl rand -hex 32` se banao. **Production me zaroor set karo.** Agar set na ho to app `DATABASE_URL` se secret derive kar leta hai (sessions chalte rahenge, lekin alag secret rakhna zyada safe hai). |
+| `DATABASE_URL` | Neon Postgres connection string. Set automatically when Neon storage is added on Vercel. **Required in production** — permanent data is stored here. Tables are created automatically on first use. |
+| `SESSION_SECRET` | Secret key used to sign login sessions. Use a long random string, e.g. generated with `openssl rand -hex 32`. **Always set this in production.** If it is not set, the app derives a secret from `DATABASE_URL` (sessions still work, but a separate secret is safer). |
 
-`.env.example` me dono diye hain. Local ke liye `.env.local` bana sakte ho.
+Both are listed in `.env.example`. For local development, create `.env.local`.
 
-## Deploy karna (GitHub → Vercel)
+## Deployment (GitHub → Vercel)
 
-1. **GitHub par naya repository banao** (empty, bina README ke) aur is code ko
-   push karo:
+1. **Create a new GitHub repository** (empty, without a README) and push this
+   code to it:
    ```bash
    git remote add origin https://github.com/<username>/<repo>.git
    git push -u origin main
    ```
-2. **Vercel** me jao → **Add New → Project** → wahi GitHub repo import karo.
-   Framework apne aap **Next.js** detect ho jayega. Abhi deploy mat karo —
-   pehle neeche wale steps, ya deploy karke baad me env set karke redeploy karo.
-3. Vercel project me **Storage** tab → **Create Database → Neon** (Postgres)
-   → project se connect karo. Isse `DATABASE_URL` apne aap set ho jayega.
-4. **Settings → Environment Variables** me `SESSION_SECRET` add karo
-   (lambi random string, Production + Preview dono ke liye).
-5. **Deploy** karo. Deploy ke baad site ka link kholo — login page aayega,
-   pehli baar apna Login ID aur Password set karo, phir dashboard khul jayega.
+2. On **Vercel**, go to **Add New → Project** and import the GitHub
+   repository. The framework will be detected as **Next.js** automatically.
+   Do not deploy yet — complete the steps below first, or deploy and then
+   redeploy after setting the environment variables.
+3. In the Vercel project, open the **Storage** tab →
+   **Create Database → Neon** (Postgres) and connect it to the project.
+   This sets `DATABASE_URL` automatically.
+4. Under **Settings → Environment Variables**, add `SESSION_SECRET`
+   (a long random string, for both Production and Preview).
+5. **Deploy.** Open the site link — the login page will appear. Set up your
+   Login ID and password on first use, and the dashboard will open.
 
-Bas — uske baad jab bhi GitHub par push karoge, Vercel apne aap naya version
-deploy kar dega. Data Neon me safe rahega.
+After that, every push to GitHub will deploy a new version on Vercel
+automatically. Data remains safe in Neon.
 
-## Dhyaan dene wali baatein
+## Important notes
 
-- Ye **single-user** app hai — sirf ek Login ID banta hai (pehli baar setup
-  me). Password hashed (scrypt) store hota hai, plain text kabhi nahi.
-- Password bhool jao to Neon database me `users` table ki row delete karke
-  dobara setup karna hoga (projects/tasks/logs safe rahenge). Isliye password
-  kahin safe likh kar rakho.
-- Saari dates/times **Asia/Kolkata (IST)** me dikhte hain.
+- This is a **single-user** app — only one Login ID is created (during
+  first-time setup). The password is stored hashed (scrypt), never in
+  plain text.
+- If you forget the password, delete the row in the `users` table in the
+  Neon database and run setup again (projects, tasks and logs remain safe).
+  Keep your password recorded somewhere safe.
+- All dates and times are shown in **Asia/Kolkata (IST)**.

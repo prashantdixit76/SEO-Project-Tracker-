@@ -16,9 +16,9 @@ export async function POST(request) {
   if (response) return response;
   const body = await readBody(request);
   const data = validateTaskBody(body);
-  if (!data.title) return error("Task likho.");
+  if (!data.title) return error("Please enter the task.");
   const projectId = cleanString(body.project_id, 100);
-  if (!projectId || !(await store.getProject(projectId))) return error("Project chuno.", 400);
+  if (!projectId || !(await store.getProject(projectId))) return error("Please select a project.", 400);
   const task = await store.createTask({ ...data, project_id: projectId });
   return json({ task }, 201);
 }

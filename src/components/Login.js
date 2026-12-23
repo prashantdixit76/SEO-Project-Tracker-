@@ -26,7 +26,7 @@ export default function Login() {
     e.preventDefault();
     setError("");
     if (mode === "setup" && password !== confirmPassword) {
-      setError("Dono password match nahi ho rahe. Dobara check karo.");
+      setError("The passwords do not match. Please check and try again.");
       return;
     }
     setBusy(true);
@@ -38,13 +38,13 @@ export default function Login() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Kuch galat ho gaya. Dobara try karo.");
+        setError(data.error || "Something went wrong. Please try again.");
         return;
       }
       router.replace("/");
       router.refresh();
     } catch {
-      setError("Network error. Dobara try karo.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -54,14 +54,13 @@ export default function Login() {
     <div className="login-wrap">
       <div className="login-card">
         <h1>SEO Project CRM</h1>
-        {mode === "loading" && <p className="muted">Load ho raha hai…</p>}
+        {mode === "loading" && <p className="muted">Loading…</p>}
         {mode === "setup" && (
           <p className="muted">
-            Pehli baar apna <strong>Login ID aur Password</strong> set karo. Isi se aage login hoga,
-            isliye yaad rakhna.
+            Set up your account by creating a <strong>Login ID and password</strong>. You will use these to log in, so please keep them safe.
           </p>
         )}
-        {mode === "login" && <p className="muted">Apne Login ID aur password se login karo.</p>}
+        {mode === "login" && <p className="muted">Log in with your Login ID and password.</p>}
 
         {mode !== "loading" && (
           <form onSubmit={submit} style={{ marginTop: 16 }}>
@@ -89,7 +88,7 @@ export default function Login() {
             </label>
             {mode === "setup" && (
               <label className="field">
-                <span>Password dobara likho (confirm)</span>
+                <span>Confirm password</span>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -100,7 +99,7 @@ export default function Login() {
               </label>
             )}
             <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-              {busy ? "Ruko…" : mode === "setup" ? "Set karo aur Dashboard kholo" : "Login"}
+              {busy ? "Please wait…" : mode === "setup" ? "Create account and open dashboard" : "Login"}
             </button>
           </form>
         )}

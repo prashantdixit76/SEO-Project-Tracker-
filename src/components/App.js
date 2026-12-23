@@ -18,11 +18,11 @@ const NAV = [
 ];
 
 const TITLES = {
-  dashboard: ["Dashboard", "Saare projects aur aaj ka kaam ek nazar me"],
-  projects: ["Projects", "Apne SEO projects yahan manage karo"],
-  project: ["Project", "Tasks aur work history"],
-  logs: ["Daily Work Log", "Kis din, kis project me, kya kaam kiya"],
-  report: ["Monthly Report", "Month-end report ek click me"],
+  dashboard: ["Dashboard", "All your projects and today's work at a glance"],
+  projects: ["Projects", "Manage your SEO projects here"],
+  project: ["Project", "Tasks and work history"],
+  logs: ["Daily Work Log", "What you worked on, on which project, and on which day"],
+  report: ["Monthly Report", "Your month-end report in one click"],
 };
 
 export default function App({ loginId }) {
@@ -72,7 +72,7 @@ export default function App({ loginId }) {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-name">SEO Project CRM</div>
-          <div className="brand-sub">Kartic ka kaam tracker</div>
+          <div className="brand-sub">Kartic's SEO work tracker</div>
         </div>
         {NAV.map((item) => (
           <button
@@ -99,7 +99,7 @@ export default function App({ loginId }) {
           </div>
           <div className="row">
             <button className="btn btn-primary" onClick={() => setQuickLogOpen(true)}>
-              + Aaj ka kaam
+              + Add Today's Work
             </button>
             <button className="btn" onClick={logout}>
               Logout
@@ -148,7 +148,7 @@ export default function App({ loginId }) {
       </nav>
 
       {quickLogOpen && (
-        <Modal title="Aaj ka kaam add karo" onClose={() => setQuickLogOpen(false)}>
+        <Modal title="Add Today's Work" onClose={() => setQuickLogOpen(false)}>
           <LogForm
             projects={projects}
             defaultProjectId={view.name === "project" ? view.projectId : undefined}

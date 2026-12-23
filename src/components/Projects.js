@@ -19,10 +19,10 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
   }, [projects, search]);
 
   async function deleteProject(project) {
-    if (!confirm(`"${project.name}" delete kar dein? Uske saare tasks aur work log bhi delete ho jayenge.`)) return;
+    if (!confirm(`Delete the project "${project.name}"? All of its tasks and work log entries will also be deleted.`)) return;
     try {
       await api(`/api/projects/${project.id}`, { method: "DELETE" });
-      showToast("Project delete ho gaya");
+      showToast("Project deleted successfully");
       reloadProjects();
     } catch (err) {
       showToast(err.message);
@@ -35,20 +35,20 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
         <input
           type="search"
           className="grow"
-          placeholder="Project search karo…"
+          placeholder="Search projects…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
-          + Project add karo
+          + Add Project
         </button>
       </div>
 
       {filtered.length === 0 ? (
         <Empty>
           {projects.length === 0
-            ? "Abhi koi project nahi hai. Upar se pehla project add karo."
-            : "Search se koi project nahi mila."}
+            ? "No projects yet. Add your first project above."
+            : "No projects match your search."}
         </Empty>
       ) : (
         <div className="grid grid-projects">
@@ -77,7 +77,7 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
                 </div>
                 <div className="row">
                   <button className="btn btn-sm btn-primary" onClick={() => openProject(p.id)}>
-                    Kholo
+                    Open
                   </button>
                   <button className="btn btn-sm" onClick={() => setModal({ type: "edit", project: p })}>
                     Edit
@@ -94,7 +94,7 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
 
       {modal && (
         <Modal
-          title={modal.type === "add" ? "Naya project add karo" : "Project edit karo"}
+          title={modal.type === "add" ? "Add New Project" : "Edit Project"}
           onClose={() => setModal(null)}
         >
           <ProjectForm
@@ -141,7 +141,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   async function changeStatus(task, status) {
     try {
       await api(`/api/tasks/${task.id}`, { method: "PUT", body: { status } });
-      showToast("Task status update ho gaya ✓");
+      showToast("Task status updated successfully ✓");
       load();
       reloadProjects();
     } catch (err) {
@@ -150,10 +150,10 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   }
 
   async function deleteTask(task) {
-    if (!confirm(`Task "${task.title}" delete kar dein?`)) return;
+    if (!confirm(`Delete the task "${task.title}"?`)) return;
     try {
       await api(`/api/tasks/${task.id}`, { method: "DELETE" });
-      showToast("Task delete ho gaya");
+      showToast("Task deleted successfully");
       load();
       reloadProjects();
     } catch (err) {
@@ -162,10 +162,10 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   }
 
   async function deleteLog(log) {
-    if (!confirm("Ye work log entry delete kar dein?")) return;
+    if (!confirm("Delete this work log entry?")) return;
     try {
       await api(`/api/logs/${log.id}`, { method: "DELETE" });
-      showToast("Entry delete ho gayi");
+      showToast("Entry deleted successfully");
       load();
     } catch (err) {
       showToast(err.message);
@@ -173,7 +173,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   }
 
   if (error) return <div className="error-box">{error}</div>;
-  if (!data) return <p className="muted">Project load ho raha hai…</p>;
+  if (!data) return <p className="muted">Loading project…</p>;
 
   const { project, tasks, logs } = data;
   const visibleTasks = tasks.filter((t) => {
@@ -186,7 +186,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   return (
     <div>
       <button className="btn btn-sm" onClick={goBack} style={{ marginBottom: 12 }}>
-        ← Saare projects
+        ← All Projects
       </button>
 
       <div className="card">
@@ -208,7 +208,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
           </div>
           <div className="row">
             <button className="btn" onClick={() => setModal({ type: "addLog" })}>
-              + Aaj ka kaam
+              + Add Today's Work
             </button>
             <button className="btn" onClick={() => setModal({ type: "editProject" })}>
               Edit project
@@ -221,7 +221,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
         <div className="row-between" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>Tasks ({tasks.length})</h2>
           <button className="btn btn-primary" onClick={() => setModal({ type: "addTask" })}>
-            + Task add karo
+            + Add Task
           </button>
         </div>
 
@@ -229,12 +229,12 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
           <input
             type="search"
             className="grow"
-            placeholder="Task search karo…"
+            placeholder="Search tasks…"
             value={taskSearch}
             onChange={(e) => setTaskSearch(e.target.value)}
           />
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="all">Saare status</option>
+            <option value="all">All Statuses</option>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
@@ -244,8 +244,8 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
         {visibleTasks.length === 0 ? (
           <Empty>
             {tasks.length === 0
-              ? "Is project me abhi koi task nahi hai. Pehla task add karo."
-              : "Filter se koi task nahi mila."}
+              ? "This project has no tasks yet. Add the first task."
+              : "No tasks match the selected filter."}
           </Empty>
         ) : (
           visibleTasks.map((t) => (
@@ -260,7 +260,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
                 </div>
                 <p className="small muted" style={{ margin: "3px 0 0" }}>
                   {t.due_date ? `Due ${formatDateOnly(t.due_date)} · ` : ""}
-                  {`Add hua ${formatIST(t.created_at)}`}
+                  {`Added ${formatIST(t.created_at)}`}
                   {t.completed_at ? ` · Done ${formatIST(t.completed_at)}` : ""}
                 </p>
                 {t.notes && <p className="small" style={{ margin: "3px 0 0" }}>{t.notes}</p>}
@@ -282,7 +282,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
                     <button className="btn btn-sm btn-primary" onClick={() => changeStatus(t, "done")}>Done ✓</button>
                   )}
                   {t.status === "done" && (
-                    <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>Wapas Pending</button>
+                    <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>Move to Pending</button>
                   )}
                   {t.status === "in_progress" && (
                     <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>Pending</button>
@@ -300,11 +300,11 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
         <div className="row-between" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>Work History ({logs.length})</h2>
           <button className="btn" onClick={() => setModal({ type: "addLog" })}>
-            + Kaam add karo
+            + Add Work Entry
           </button>
         </div>
         {logs.length === 0 ? (
-          <Empty>Is project me abhi koi kaam log nahi hua.</Empty>
+          <Empty>No work has been logged for this project yet.</Empty>
         ) : (
           logs.map((l) => (
             <div className="list-item" key={l.id}>
@@ -325,22 +325,22 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
       </div>
 
       {modal?.type === "editProject" && (
-        <Modal title="Project edit karo" onClose={() => setModal(null)}>
+        <Modal title="Edit Project" onClose={() => setModal(null)}>
           <ProjectForm project={project} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {modal?.type === "addTask" && (
-        <Modal title="Task add karo" onClose={() => setModal(null)}>
+        <Modal title="Add task" onClose={() => setModal(null)}>
           <TaskForm projectId={project.id} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {modal?.type === "editTask" && (
-        <Modal title="Task edit karo" onClose={() => setModal(null)}>
+        <Modal title="Edit Task" onClose={() => setModal(null)}>
           <TaskForm task={modal.task} projectId={project.id} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {(modal?.type === "addLog" || modal?.type === "editLog") && (
-        <Modal title={modal.type === "addLog" ? "Aaj ka kaam add karo" : "Work log edit karo"} onClose={() => setModal(null)}>
+        <Modal title={modal.type === "addLog" ? "Add Today's Work" : "Edit Work Log Entry"} onClose={() => setModal(null)}>
           <LogForm
             log={modal.log}
             projects={projects}

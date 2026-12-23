@@ -25,7 +25,7 @@ export async function POST(request) {
   if (response) return response;
   const body = await readBody(request);
   const name = cleanString(body.name, 200);
-  if (!name) return error("Project ka naam likho.");
+  if (!name) return error("Please enter the project name.");
   const project = await store.createProject({
     name,
     website: cleanString(body.website, 300),

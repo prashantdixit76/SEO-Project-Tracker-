@@ -11,9 +11,9 @@ export async function GET(request) {
   const month = /^\d{4}-\d{2}$/.test(params.get("month") || "")
     ? params.get("month")
     : currentMonthIST();
-  if (!projectId) return error("Project chuno.");
+  if (!projectId) return error("Please select a project.");
   const project = await store.getProject(projectId);
-  if (!project) return error("Project nahi mila.", 404);
+  if (!project) return error("Project not found.", 404);
   const [logs, tasks] = await Promise.all([store.listLogs(projectId), store.listTasks(projectId)]);
   const report = buildMonthlyReport({ project, month, logs, tasks });
   return json({ project, month, ...report });

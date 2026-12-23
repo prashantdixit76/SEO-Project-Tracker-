@@ -43,13 +43,13 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
             project
               ? api(`/api/projects/${project.id}`, { method: "PUT", body: form })
               : api("/api/projects", { method: "POST", body: form }),
-          project ? "Project update ho gaya ✓" : "Project add ho gaya ✓"
+          project ? "Project updated successfully ✓" : "Project added successfully ✓"
         );
       }}
     >
       {error && <div className="error-box">{error}</div>}
       <label className="field">
-        <span>Project ka naam *</span>
+        <span>Project name *</span>
         <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Sharma Dental Clinic" required autoFocus />
       </label>
       <div className="form-grid">
@@ -68,11 +68,11 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
       </div>
       <label className="field">
         <span>Notes</span>
-        <textarea value={form.notes} onChange={set("notes")} placeholder="Project ke baare me kuch khaas baat…" />
+        <textarea value={form.notes} onChange={set("notes")} placeholder="Key details about this project…" />
       </label>
       <div className="row">
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Save ho raha hai…" : project ? "Update karo" : "Project add karo"}
+          {busy ? "Saving…" : project ? "Save changes" : "Add project"}
         </button>
         <button className="btn" type="button" onClick={onCancel}>
           Cancel
@@ -105,14 +105,14 @@ export function TaskForm({ task, projectId, onDone, onCancel, showToast }) {
             task
               ? api(`/api/tasks/${task.id}`, { method: "PUT", body })
               : api("/api/tasks", { method: "POST", body: { ...body, project_id: projectId } }),
-          task ? "Task update ho gaya ✓" : "Task add ho gaya ✓"
+          task ? "Task updated successfully ✓" : "Task added successfully ✓"
         );
       }}
     >
       {error && <div className="error-box">{error}</div>}
       <label className="field">
-        <span>Task kya hai? *</span>
-        <input type="text" value={form.title} onChange={set("title")} placeholder="e.g. Homepage ka on-page SEO" required autoFocus />
+        <span>Task *</span>
+        <input type="text" value={form.title} onChange={set("title")} placeholder="e.g. Complete on-page SEO for the homepage" required autoFocus />
       </label>
       <div className="form-grid">
         <label className="field">
@@ -154,7 +154,7 @@ export function TaskForm({ task, projectId, onDone, onCancel, showToast }) {
       </label>
       <div className="row">
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Save ho raha hai…" : task ? "Update karo" : "Task add karo"}
+          {busy ? "Saving…" : task ? "Save changes" : "Add task"}
         </button>
         <button className="btn" type="button" onClick={onCancel}>
           Cancel
@@ -174,7 +174,7 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   if (projects.length === 0) {
-    return <p className="muted">Pehle ek project add karo, phir kaam log kar paoge.</p>;
+    return <p className="muted">Please add a project first, then you can log your work.</p>;
   }
 
   return (
@@ -186,7 +186,7 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
             log
               ? api(`/api/logs/${log.id}`, { method: "PUT", body: form })
               : api("/api/logs", { method: "POST", body: form }),
-          log ? "Work log update ho gaya ✓" : "Aaj ka kaam add ho gaya ✓"
+          log ? "Work log entry updated successfully ✓" : "Today's work added successfully ✓"
         );
       }}
     >
@@ -210,19 +210,19 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
         </label>
       </div>
       <label className="field">
-        <span>Kya kaam kiya? *</span>
+        <span>Work completed *</span>
         <textarea
           value={form.description}
           onChange={set("description")}
-          placeholder="e.g. GBP par 2 posts publish kiye, ranking check ki — 5 keywords top 10 me aaye"
+          placeholder="e.g. Published 2 location pages for Austin and Dallas; checked rankings — 5 keywords are now in the top 10"
           required
           autoFocus
         />
       </label>
-      <p className="small muted">Date aur time apne aap lag jayega (India time).</p>
+      <p className="small muted">The date and time will be recorded automatically (India time).</p>
       <div className="row">
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Save ho raha hai…" : log ? "Update karo" : "Kaam add karo"}
+          {busy ? "Saving…" : log ? "Save changes" : "Add work entry"}
         </button>
         <button className="btn" type="button" onClick={onCancel}>
           Cancel

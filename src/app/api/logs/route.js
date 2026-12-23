@@ -26,9 +26,9 @@ export async function POST(request) {
   if (response) return response;
   const body = await readBody(request);
   const description = cleanString(body.description);
-  if (!description) return error("Kya kaam kiya, wo likho.");
+  if (!description) return error("Please describe the work completed.");
   const projectId = cleanString(body.project_id, 100);
-  if (!projectId || !(await store.getProject(projectId))) return error("Project chuno.", 400);
+  if (!projectId || !(await store.getProject(projectId))) return error("Please select a project.", 400);
   const category = CATEGORIES.includes(body.category) ? body.category : "Other";
   const log = await store.createLog({ project_id: projectId, category, description });
   return json({ log }, 201);

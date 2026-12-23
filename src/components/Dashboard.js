@@ -24,7 +24,7 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
   async function changeStatus(task, status) {
     try {
       await api(`/api/tasks/${task.id}`, { method: "PUT", body: { status } });
-      showToast("Task status update ho gaya ✓");
+      showToast("Task status updated successfully ✓");
       load();
     } catch (err) {
       showToast(err.message);
@@ -32,7 +32,7 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
   }
 
   if (error) return <div className="error-box">{error}</div>;
-  if (!data) return <p className="muted">Dashboard load ho raha hai…</p>;
+  if (!data) return <p className="muted">Loading dashboard…</p>;
 
   const { stats, projects, todayLogs, stuckTasks } = data;
 
@@ -57,14 +57,14 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
         </div>
         <div className="card" style={{ marginBottom: 0 }}>
           <div className="stat-num">{stats.todayLogs}</div>
-          <div className="stat-label">Aaj ka kaam (entries)</div>
+          <div className="stat-label">Today's Work (entries)</div>
         </div>
       </div>
 
       <div className="card">
-        <h2>Mere Projects</h2>
+        <h2>My Projects</h2>
         {projects.length === 0 ? (
-          <Empty>Abhi koi project nahi hai. Projects tab me jaakar pehla project add karo.</Empty>
+          <Empty>No projects yet. Go to the Projects tab to add your first project.</Empty>
         ) : (
           <div className="grid grid-projects">
             {projects.map((p) => {
@@ -96,9 +96,9 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
       </div>
 
       <div className="card">
-        <h2>⚠ Atke hue tasks (dhyaan do)</h2>
+        <h2>⚠ Tasks Needing Attention</h2>
         {stuckTasks.length === 0 ? (
-          <p className="muted">Koi task atka nahi hai. Badhiya! ✓</p>
+          <p className="muted">No tasks are stuck. Great work! ✓</p>
         ) : (
           stuckTasks.map((t) => (
             <div className="list-item" key={t.id}>
@@ -112,14 +112,14 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
                 <p className="small muted" style={{ margin: "3px 0 0" }}>
                   {t.project_name}
                   {t.due_date ? ` · Due ${formatDateOnly(t.due_date)}` : ""}
-                  {` · ${t.age_days} din se atka hai`}
+                  {` · ${t.age_days} day(s) without an update`}
                 </p>
               </div>
               <div className="row">
                 <StatusBadge status={t.status} />
                 {t.status === "pending" && (
                   <button className="btn btn-sm" onClick={() => changeStatus(t, "in_progress")}>
-                    Start karo
+                    Start
                   </button>
                 )}
                 <button className="btn btn-sm btn-primary" onClick={() => changeStatus(t, "done")}>
@@ -132,9 +132,9 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
       </div>
 
       <div className="card">
-        <h2>Aaj ka kaam</h2>
+        <h2>Today's Work</h2>
         {todayLogs.length === 0 ? (
-          <p className="muted">Aaj abhi koi kaam log nahi hua. Upar “+ Aaj ka kaam” se add karo.</p>
+          <p className="muted">No work has been logged today. Use “+ Add Today's Work” above to add an entry.</p>
         ) : (
           todayLogs.map((l) => (
             <div className="list-item" key={l.id}>

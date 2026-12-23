@@ -7,12 +7,12 @@ export async function PUT(request, { params }) {
   if (response) return response;
   const { id } = await params;
   const existing = await store.getLog(id);
-  if (!existing) return error("Work log entry nahi mili.", 404);
+  if (!existing) return error("Work log entry not found.", 404);
   const body = await readBody(request);
   const description = cleanString(body.description ?? existing.description);
-  if (!description) return error("Kya kaam kiya, wo likho.");
+  if (!description) return error("Please describe the work completed.");
   const projectId = cleanString(body.project_id ?? existing.project_id, 100);
-  if (!(await store.getProject(projectId))) return error("Project chuno.", 400);
+  if (!(await store.getProject(projectId))) return error("Please select a project.", 400);
   const category = CATEGORIES.includes(body.category) ? body.category : existing.category;
   const log = await store.updateLog(id, { project_id: projectId, category, description });
   return json({ log });
@@ -23,6 +23,6 @@ export async function DELETE(request, { params }) {
   if (response) return response;
   const { id } = await params;
   const deleted = await store.deleteLog(id);
-  if (!deleted) return error("Work log entry nahi mili.", 404);
+  if (!deleted) return error("Work log entry not found.", 404);
   return json({ ok: true });
 }
