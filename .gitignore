@@ -6,3 +6,7 @@ out/
 data/
 *.log
 .DS_Store
+
+# Generated at build time from scripts/icon-assets.json
+public/favicon.ico
+public/*.png

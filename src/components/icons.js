@@ -323,7 +323,7 @@ export function LogoMark({ size = 40, className }) {
         d="M11 33 L20 24 L26 28 L36 15"
         fill="none"
         stroke="#FFFFFF"
-        strokeWidth="3.4"
+        strokeWidth="3.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -331,7 +331,7 @@ export function LogoMark({ size = 40, className }) {
         d="M29 15 H36 V22"
         fill="none"
         stroke="#FFFFFF"
-        strokeWidth="3.4"
+        strokeWidth="3.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
