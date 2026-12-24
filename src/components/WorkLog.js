@@ -2,9 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
-import { formatIST, formatDateOnly, istDateString, todayIST } from "@/lib/util";
-import { Modal, CategoryBadge, Empty } from "./ui";
+import { formatDateOnly, istDateString, todayIST } from "@/lib/util";
+import {
+  Modal,
+  CategoryBadge,
+  Empty,
+  Loading,
+  SearchInput,
+  formatTimeIST,
+} from "./ui";
 import { LogForm } from "./forms";
+import {
+  PlusIcon,
+  PencilIcon,
+  TrashIcon,
+  CalendarIcon,
+  ClipboardIcon,
+  AlertIcon,
+  XIcon,
+} from "./icons";
 
 export default function WorkLog({ projects, showToast, refreshKey }) {
   const [logs, setLogs] = useState(null);
@@ -60,74 +76,123 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
   }, [logs]);
 
   const today = todayIST();
+  const hasFilters = Boolean(projectFilter || dateFilter || search);
 
   return (
     <div>
-      <div className="filters">
-        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
-          <option value="">All Projects</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-        <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
-        <input
-          type="search"
-          className="grow"
-          placeholder="Search work entries…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {(projectFilter || dateFilter || search) && (
-          <button
-            className="btn"
-            onClick={() => {
-              setProjectFilter("");
-              setDateFilter("");
-              setSearch("");
-            }}
+      <div className="card filter-card">
+        <div className="filters">
+          <select
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value)}
+            aria-label="Filter by project"
           >
-            Clear Filters
+            <option value="">All Projects</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            aria-label="Filter by date"
+          />
+          <SearchInput
+            className="grow"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search work entries…"
+          />
+          {hasFilters && (
+            <button
+              className="btn"
+              onClick={() => {
+                setProjectFilter("");
+                setDateFilter("");
+                setSearch("");
+              }}
+            >
+              <XIcon size={15} />
+              Clear Filters
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
+            <PlusIcon size={16} strokeWidth={2.4} />
+            Add Today&apos;s Work
           </button>
-        )}
-        <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
-          + Add Today's Work
-        </button>
+        </div>
       </div>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          <AlertIcon size={17} />
+          <span>{error}</span>
+        </div>
+      )}
       {!logs ? (
-        <p className="muted">Loading work log…</p>
+        <Loading label="Loading work log…" />
       ) : logs.length === 0 ? (
-        <Empty>
-          {projectFilter || dateFilter || search
-            ? "No entries match the selected filters."
-            : "No work has been logged yet. Add today's first entry."}
+        <Empty
+          icon={<ClipboardIcon size={24} />}
+          title={hasFilters ? "No matching entries" : "No work logged yet"}
+          action={
+            !hasFilters ? (
+              <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
+                <PlusIcon size={16} strokeWidth={2.4} />
+                Add today&apos;s first entry
+              </button>
+            ) : undefined
+          }
+        >
+          {hasFilters
+            ? "No entries match the selected filters. Try clearing a filter."
+            : "Your daily work entries will appear here, grouped by date."}
         </Empty>
       ) : (
         grouped.map(([date, entries]) => (
           <div className="card" key={date}>
-            <h2>
-              {date === today ? "Today — " : ""}
-              {formatDateOnly(date)}
-              <span className="muted small"> ({entries.length} {entries.length === 1 ? "entry" : "entries"})</span>
-            </h2>
-            {entries.map((l) => (
-              <div className="list-item" key={l.id}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <strong>{projectName.get(l.project_id) || "Project"}</strong>
+            <div className="day-head">
+              <span className="day-icon">
+                <CalendarIcon size={18} />
+              </span>
+              <h2>{formatDateOnly(date)}</h2>
+              {date === today && <span className="today-tag">Today</span>}
+              <span className="muted small">
+                {entries.length} {entries.length === 1 ? "entry" : "entries"}
+              </span>
+            </div>
+            <ul className="timeline">
+              {entries.map((l) => (
+                <li key={l.id}>
+                  <span className="t-dot" />
+                  <div className="t-head">
+                    <span className="t-time">{formatTimeIST(l.created_at)}</span>
+                    <span className="t-project">
+                      {projectName.get(l.project_id) || "Project"}
+                    </span>
                     <CategoryBadge category={l.category} />
-                    <span className="small muted">{formatIST(l.created_at)}</span>
                   </div>
-                  <p style={{ margin: "4px 0 0" }}>{l.description}</p>
-                </div>
-                <div className="row" style={{ gap: 6 }}>
-                  <button className="btn btn-sm" onClick={() => setModal({ type: "edit", log: l })}>Edit</button>
-                  <button className="btn btn-sm btn-danger" onClick={() => deleteLog(l)}>Delete</button>
-                </div>
-              </div>
-            ))}
+                  <p className="t-desc">{l.description}</p>
+                  <div className="t-actions">
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => setModal({ type: "edit", log: l })}
+                    >
+                      <PencilIcon size={13} />
+                      Edit
+                    </button>
+                    <button
+                      className="btn btn-sm btn-danger-ghost"
+                      onClick={() => deleteLog(l)}
+                    >
+                      <TrashIcon size={13} />
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         ))
       )}
@@ -135,6 +200,11 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
       {modal && (
         <Modal
           title={modal.type === "add" ? "Add Today's Work" : "Edit Work Log Entry"}
+          subtitle={
+            modal.type === "add"
+              ? "Record what you worked on. Date and time are saved automatically."
+              : "Update this work log entry."
+          }
           onClose={() => setModal(null)}
         >
           <LogForm

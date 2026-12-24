@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { CATEGORIES, STATUSES, PRIORITIES } from "@/lib/util";
+import { AlertIcon, ClockIcon, CheckIcon, PlusIcon } from "./icons";
 
 function useSubmit(onDone, showToast) {
   const [busy, setBusy] = useState(false);
@@ -21,6 +22,36 @@ function useSubmit(onDone, showToast) {
     }
   }
   return { busy, error, run };
+}
+
+function FormError({ error }) {
+  if (!error) return null;
+  return (
+    <div className="error-box" role="alert">
+      <AlertIcon size={17} />
+      <span>{error}</span>
+    </div>
+  );
+}
+
+function FormActions({ busy, submitLabel, onCancel }) {
+  return (
+    <div className="form-actions">
+      <button className="btn btn-ghost" type="button" onClick={onCancel}>
+        Cancel
+      </button>
+      <button className="btn btn-primary" type="submit" disabled={busy}>
+        {busy ? (
+          "Saving…"
+        ) : (
+          <>
+            <CheckIcon size={16} strokeWidth={2.6} />
+            {submitLabel}
+          </>
+        )}
+      </button>
+    </div>
+  );
 }
 
 export function ProjectForm({ project, onDone, onCancel, showToast }) {
@@ -43,13 +74,15 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
             project
               ? api(`/api/projects/${project.id}`, { method: "PUT", body: form })
               : api("/api/projects", { method: "POST", body: form }),
-          project ? "Project updated successfully ✓" : "Project added successfully ✓"
+          project ? "Project updated successfully" : "Project added successfully"
         );
       }}
     >
-      {error && <div className="error-box">{error}</div>}
+      <FormError error={error} />
       <label className="field">
-        <span>Project name *</span>
+        <span>
+          Project name <span className="req">*</span>
+        </span>
         <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Sharma Dental Clinic" required autoFocus />
       </label>
       <div className="form-grid">
@@ -59,7 +92,7 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
         </label>
         <label className="field">
           <span>Client / Company</span>
-          <input type="text" value={form.client} onChange={set("client")} />
+          <input type="text" value={form.client} onChange={set("client")} placeholder="e.g. Sharma Dental" />
         </label>
         <label className="field">
           <span>Location</span>
@@ -70,14 +103,11 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
         <span>Notes</span>
         <textarea value={form.notes} onChange={set("notes")} placeholder="Key details about this project…" />
       </label>
-      <div className="row">
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : project ? "Save changes" : "Add project"}
-        </button>
-        <button className="btn" type="button" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+      <FormActions
+        busy={busy}
+        submitLabel={project ? "Save changes" : "Add project"}
+        onCancel={onCancel}
+      />
     </form>
   );
 }
@@ -105,13 +135,15 @@ export function TaskForm({ task, projectId, onDone, onCancel, showToast }) {
             task
               ? api(`/api/tasks/${task.id}`, { method: "PUT", body })
               : api("/api/tasks", { method: "POST", body: { ...body, project_id: projectId } }),
-          task ? "Task updated successfully ✓" : "Task added successfully ✓"
+          task ? "Task updated successfully" : "Task added successfully"
         );
       }}
     >
-      {error && <div className="error-box">{error}</div>}
+      <FormError error={error} />
       <label className="field">
-        <span>Task *</span>
+        <span>
+          Task <span className="req">*</span>
+        </span>
         <input type="text" value={form.title} onChange={set("title")} placeholder="e.g. Complete on-page SEO for the homepage" required autoFocus />
       </label>
       <div className="form-grid">
@@ -150,16 +182,13 @@ export function TaskForm({ task, projectId, onDone, onCancel, showToast }) {
       </label>
       <label className="field">
         <span>Notes</span>
-        <textarea value={form.notes} onChange={set("notes")} />
+        <textarea value={form.notes} onChange={set("notes")} placeholder="Any extra details about this task…" />
       </label>
-      <div className="row">
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : task ? "Save changes" : "Add task"}
-        </button>
-        <button className="btn" type="button" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+      <FormActions
+        busy={busy}
+        submitLabel={task ? "Save changes" : "Add task"}
+        onCancel={onCancel}
+      />
     </form>
   );
 }
@@ -174,7 +203,11 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   if (projects.length === 0) {
-    return <p className="muted">Please add a project first, then you can log your work.</p>;
+    return (
+      <p className="muted">
+        Please add a project first, then you can log your work.
+      </p>
+    );
   }
 
   return (
@@ -186,11 +219,11 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
             log
               ? api(`/api/logs/${log.id}`, { method: "PUT", body: form })
               : api("/api/logs", { method: "POST", body: form }),
-          log ? "Work log entry updated successfully ✓" : "Today's work added successfully ✓"
+          log ? "Work log entry updated successfully" : "Today's work added successfully"
         );
       }}
     >
-      {error && <div className="error-box">{error}</div>}
+      <FormError error={error} />
       <div className="form-grid">
         <label className="field">
           <span>Project</span>
@@ -210,7 +243,9 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
         </label>
       </div>
       <label className="field">
-        <span>Work completed *</span>
+        <span>
+          Work completed <span className="req">*</span>
+        </span>
         <textarea
           value={form.description}
           onChange={set("description")}
@@ -219,13 +254,23 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
           autoFocus
         />
       </label>
-      <p className="small muted">The date and time will be recorded automatically (India time).</p>
-      <div className="row">
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : log ? "Save changes" : "Add work entry"}
-        </button>
-        <button className="btn" type="button" onClick={onCancel}>
+      <p className="form-hint">
+        <ClockIcon size={14} />
+        The date and time will be recorded automatically (India time).
+      </p>
+      <div className="form-actions">
+        <button className="btn btn-ghost" type="button" onClick={onCancel}>
           Cancel
+        </button>
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy ? (
+            "Saving…"
+          ) : (
+            <>
+              <PlusIcon size={16} strokeWidth={2.4} />
+              {log ? "Save changes" : "Add work entry"}
+            </>
+          )}
         </button>
       </div>
     </form>

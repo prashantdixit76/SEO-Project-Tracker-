@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { currentMonthIST, monthLabel } from "@/lib/util";
-import { Empty } from "./ui";
+import { Empty, Loading } from "./ui";
+import {
+  CopyIcon,
+  DownloadIcon,
+  ChartIcon,
+  AlertIcon,
+  FolderIcon,
+} from "./icons";
 
 export default function Report({ projects, showToast }) {
   const [projectId, setProjectId] = useState("");
@@ -42,7 +49,7 @@ export default function Report({ projects, showToast }) {
     if (!report) return;
     try {
       await navigator.clipboard.writeText(report.text);
-      showToast("Report copied successfully ✓ You can now paste it anywhere");
+      showToast("Report copied successfully. You can now paste it anywhere.");
     } catch {
       showToast("Copy failed. Please select the report text and copy it manually.");
     }
@@ -58,54 +65,90 @@ export default function Report({ projects, showToast }) {
     a.download = `${safeName}-SEO-Report-${month}.md`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Report downloaded successfully ✓");
+    showToast("Report downloaded successfully");
   }
 
   if (projects.length === 0) {
-    return <Empty>Please add a project first to generate a report.</Empty>;
+    return (
+      <Empty icon={<FolderIcon size={24} />} title="No projects yet">
+        Please add a project first, then you can generate its monthly report
+        here.
+      </Empty>
+    );
   }
 
   return (
     <div>
       <div className="card">
-        <h2>Generate Monthly Report</h2>
-        <p className="muted small">
-          Select a project and month — the report will be generated automatically (date-wise work details, category summary and completed tasks), ready to send.
-        </p>
-        <div className="filters" style={{ marginTop: 12, marginBottom: 0 }}>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <div className="card-head">
+          <div className="head-text">
+            <h2>Generate Monthly Report</h2>
+            <p>
+              Select a project and month — the report is generated automatically
+              with date-wise work details, a category summary and completed
+              tasks, ready to send.
+            </p>
+          </div>
+        </div>
+        <div className="report-controls">
+          <label className="field">
+            <span>Project</span>
+            <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Month</span>
+            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+          </label>
           <button className="btn btn-primary" onClick={copyReport} disabled={!report || busy}>
-            📋 Copy Report
+            <CopyIcon size={16} />
+            Copy Report
           </button>
           <button className="btn" onClick={downloadReport} disabled={!report || busy}>
-            ⬇ Download (.md)
+            <DownloadIcon size={16} />
+            Download (.md)
           </button>
         </div>
       </div>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          <AlertIcon size={17} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {busy && !report && <Loading label="Generating report…" />}
 
       {report && (
-        <div className="card">
-          <div className="row-between" style={{ marginBottom: 12 }}>
-            <h2 style={{ margin: 0 }}>
-              {report.project.name} — {monthLabel(month)}
-            </h2>
-            <div className="row small">
-              <span className="badge badge-category">{report.summary.totalEntries} work entries</span>
-              <span className="badge badge-done">{report.summary.doneTasks} tasks done</span>
-              <span className="badge badge-pending">{report.summary.openTasks} pending</span>
+        <div className="card report-doc">
+          <div className="report-doc-head">
+            <div>
+              <div className="doc-kicker">Monthly SEO Work Report</div>
+              <h2>{report.project.name}</h2>
             </div>
+            <div className="doc-month">{monthLabel(month)}</div>
+          </div>
+          <div className="summary-chips">
+            <span className="badge badge-category">
+              <ChartIcon size={12} />
+              {report.summary.totalEntries} work entries
+            </span>
+            <span className="badge badge-done">
+              <span className="dot" />
+              {report.summary.doneTasks} tasks done
+            </span>
+            <span className="badge badge-pending">
+              <span className="dot" />
+              {report.summary.openTasks} pending
+            </span>
           </div>
           <div className="report-text">{report.text}</div>
         </div>
       )}
-      {busy && !report && <p className="muted">Generating report…</p>}
     </div>
   );
 }

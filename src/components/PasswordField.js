@@ -23,7 +23,7 @@ function EyeOffIcon() {
 }
 
 /** Password input with an eye show/hide toggle. */
-export default function PasswordField({ label, value, onChange, autoComplete, autoFocus = false, required = true }) {
+export default function PasswordField({ label, value, onChange, autoComplete, autoFocus = false, required = true, placeholder }) {
   const [visible, setVisible] = useState(false);
   return (
     <label className="field">
@@ -36,6 +36,7 @@ export default function PasswordField({ label, value, onChange, autoComplete, au
           autoComplete={autoComplete}
           autoFocus={autoFocus}
           required={required}
+          placeholder={placeholder}
         />
         <button
           type="button"

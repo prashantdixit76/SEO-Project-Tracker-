@@ -2,9 +2,43 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
-import { formatIST, formatDateOnly, STATUSES } from "@/lib/util";
-import { Modal, StatusBadge, CategoryBadge, PriorityBadge, Empty } from "./ui";
+import { formatIST, formatDateOnly, todayIST, STATUSES } from "@/lib/util";
+import {
+  Modal,
+  StatusBadge,
+  CategoryBadge,
+  PriorityBadge,
+  Empty,
+  Loading,
+  Avatar,
+  ProgressRow,
+  CountPills,
+  SearchInput,
+  StatusDot,
+} from "./ui";
 import { ProjectForm, TaskForm, LogForm } from "./forms";
+import {
+  PlusIcon,
+  PencilIcon,
+  TrashIcon,
+  ExternalIcon,
+  ArrowLeftIcon,
+  CheckIcon,
+  PlayIcon,
+  RotateIcon,
+  FolderIcon,
+  ClipboardIcon,
+  ListIcon,
+  MapPinIcon,
+  GlobeIcon,
+  UserIcon,
+  AlertIcon,
+  ChevronRightIcon,
+} from "./icons";
+
+function websiteHref(website) {
+  return website.startsWith("http") ? website : `https://${website}`;
+}
 
 export function ProjectList({ projects, reloadProjects, openProject, showToast }) {
   const [search, setSearch] = useState("");
@@ -31,62 +65,92 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
 
   return (
     <div>
-      <div className="filters">
-        <input
-          type="search"
-          className="grow"
-          placeholder="Search projects…"
+      <div className="toolbar">
+        <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by project, client, website or location…"
         />
+        <span className="spacer" />
         <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
-          + Add Project
+          <PlusIcon size={16} strokeWidth={2.4} />
+          Add Project
         </button>
       </div>
 
       {filtered.length === 0 ? (
-        <Empty>
+        <Empty
+          icon={<FolderIcon size={24} />}
+          title={projects.length === 0 ? "No projects yet" : "No matching projects"}
+          action={
+            projects.length === 0 ? (
+              <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
+                <PlusIcon size={16} strokeWidth={2.4} />
+                Add your first project
+              </button>
+            ) : undefined
+          }
+        >
           {projects.length === 0
-            ? "No projects yet. Add your first project above."
-            : "No projects match your search."}
+            ? "Add your first SEO project to start tracking its tasks, daily work and monthly reports."
+            : "No projects match your search. Try a different name, client or location."}
         </Empty>
       ) : (
         <div className="grid grid-projects">
           {filtered.map((p) => {
             const pct = p.counts.total ? Math.round((p.counts.done / p.counts.total) * 100) : 0;
             return (
-              <div className="card" key={p.id} style={{ marginBottom: 0 }}>
-                <h3 style={{ marginBottom: 2 }}>{p.name}</h3>
-                <p className="small muted" style={{ marginBottom: 4 }}>
-                  {[p.client, p.location].filter(Boolean).join(" · ") || "—"}
-                </p>
-                {p.website && (
-                  <p className="small" style={{ marginBottom: 10 }}>
-                    <a href={p.website.startsWith("http") ? p.website : `https://${p.website}`} target="_blank" rel="noreferrer">
-                      {p.website}
-                    </a>
-                  </p>
-                )}
-                <div className="progress" style={{ marginBottom: 10 }}>
-                  <div style={{ width: `${pct}%` }} />
+              <article className="project-list-card" key={p.id}>
+                <div className="project-card-head">
+                  <Avatar name={p.name} size="lg" />
+                  <div className="who">
+                    <div className="project-card-name" style={{ fontSize: 16 }}>
+                      {p.name}
+                    </div>
+                    <div className="project-card-meta">
+                      {[p.client, p.location].filter(Boolean).join(" · ") ||
+                        "No client details added"}
+                    </div>
+                    {p.website && (
+                      <a
+                        className="website-link"
+                        href={websiteHref(p.website)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <GlobeIcon size={13} />
+                        <span className="truncate">{p.website}</span>
+                        <ExternalIcon size={12} />
+                      </a>
+                    )}
+                  </div>
                 </div>
-                <div className="row small" style={{ marginBottom: 12 }}>
-                  <span className="badge badge-pending">{p.counts.pending} Pending</span>
-                  <span className="badge badge-in_progress">{p.counts.in_progress} In Progress</span>
-                  <span className="badge badge-done">{p.counts.done} Done</span>
+                <ProgressRow pct={pct} />
+                <div style={{ marginTop: 11 }}>
+                  <CountPills counts={p.counts} />
                 </div>
-                <div className="row">
-                  <button className="btn btn-sm btn-primary" onClick={() => openProject(p.id)}>
-                    Open
+                <div className="card-foot">
+                  <button className="btn btn-sm btn-soft" onClick={() => openProject(p.id)}>
+                    Open project
+                    <ChevronRightIcon size={14} />
                   </button>
-                  <button className="btn btn-sm" onClick={() => setModal({ type: "edit", project: p })}>
+                  <span className="spacer" />
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setModal({ type: "edit", project: p })}
+                  >
+                    <PencilIcon size={14} />
                     Edit
                   </button>
-                  <button className="btn btn-sm btn-danger" onClick={() => deleteProject(p)}>
+                  <button
+                    className="btn btn-sm btn-danger-ghost"
+                    onClick={() => deleteProject(p)}
+                  >
+                    <TrashIcon size={14} />
                     Delete
                   </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -95,6 +159,11 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
       {modal && (
         <Modal
           title={modal.type === "add" ? "Add New Project" : "Edit Project"}
+          subtitle={
+            modal.type === "add"
+              ? "Add a client project to start tracking its SEO work."
+              : "Update this project's details."
+          }
           onClose={() => setModal(null)}
         >
           <ProjectForm
@@ -141,7 +210,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   async function changeStatus(task, status) {
     try {
       await api(`/api/tasks/${task.id}`, { method: "PUT", body: { status } });
-      showToast("Task status updated successfully ✓");
+      showToast("Task status updated successfully");
       load();
       reloadProjects();
     } catch (err) {
@@ -172,10 +241,26 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
     }
   }
 
-  if (error) return <div className="error-box">{error}</div>;
-  if (!data) return <p className="muted">Loading project…</p>;
+  if (error) {
+    return (
+      <div className="error-box" role="alert">
+        <AlertIcon size={17} />
+        <span>{error}</span>
+      </div>
+    );
+  }
+  if (!data) return <Loading label="Loading project…" />;
 
   const { project, tasks, logs } = data;
+  const counts = {
+    total: tasks.length,
+    pending: tasks.filter((t) => t.status === "pending").length,
+    in_progress: tasks.filter((t) => t.status === "in_progress").length,
+    done: tasks.filter((t) => t.status === "done").length,
+  };
+  const pct = counts.total ? Math.round((counts.done / counts.total) * 100) : 0;
+  const today = todayIST();
+
   const visibleTasks = tasks.filter((t) => {
     if (statusFilter !== "all" && t.status !== statusFilter) return false;
     const q = taskSearch.trim().toLowerCase();
@@ -185,55 +270,89 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
 
   return (
     <div>
-      <button className="btn btn-sm" onClick={goBack} style={{ marginBottom: 12 }}>
-        ← All Projects
+      <button className="btn btn-sm btn-ghost back-link" onClick={goBack}>
+        <ArrowLeftIcon size={15} />
+        All Projects
       </button>
 
+      {/* ---------- project header ---------- */}
       <div className="card">
-        <div className="row-between">
-          <div>
-            <h1>{project.name}</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {[project.client, project.location].filter(Boolean).join(" · ")}
-              {project.website && (
-                <>
-                  {" · "}
-                  <a href={project.website.startsWith("http") ? project.website : `https://${project.website}`} target="_blank" rel="noreferrer">
-                    {project.website}
-                  </a>
-                </>
-              )}
-            </p>
-            {project.notes && <p className="small" style={{ marginTop: 6 }}>{project.notes}</p>}
+        <div className="detail-head">
+          <Avatar name={project.name} size="lg" />
+          <div className="who">
+            <h2>{project.name}</h2>
+            {(project.client || project.location || project.website) && (
+              <div className="meta-chips">
+                {project.client && (
+                  <span className="meta-chip">
+                    <UserIcon size={13} />
+                    {project.client}
+                  </span>
+                )}
+                {project.location && (
+                  <span className="meta-chip">
+                    <MapPinIcon size={13} />
+                    {project.location}
+                  </span>
+                )}
+                {project.website && (
+                  <span className="meta-chip">
+                    <GlobeIcon size={13} />
+                    <a href={websiteHref(project.website)} target="_blank" rel="noreferrer">
+                      {project.website}
+                      <ExternalIcon size={11} />
+                    </a>
+                  </span>
+                )}
+              </div>
+            )}
+            {project.notes && <p className="detail-notes">{project.notes}</p>}
           </div>
           <div className="row">
             <button className="btn" onClick={() => setModal({ type: "addLog" })}>
-              + Add Today's Work
+              <PlusIcon size={16} strokeWidth={2.4} />
+              Add Today&apos;s Work
             </button>
             <button className="btn" onClick={() => setModal({ type: "editProject" })}>
+              <PencilIcon size={15} />
               Edit project
             </button>
           </div>
         </div>
+        <div className="detail-progress">
+          <ProgressRow pct={pct} />
+          <CountPills counts={counts} />
+        </div>
       </div>
 
+      {/* ---------- tasks ---------- */}
       <div className="card">
-        <div className="row-between" style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>Tasks ({tasks.length})</h2>
+        <div className="card-head">
+          <div className="head-text">
+            <h2>
+              Tasks
+              <span className="count-chip">{tasks.length}</span>
+            </h2>
+            <p>Pending, in-progress and done / approved work for this project.</p>
+          </div>
           <button className="btn btn-primary" onClick={() => setModal({ type: "addTask" })}>
-            + Add Task
+            <PlusIcon size={16} strokeWidth={2.4} />
+            Add Task
           </button>
         </div>
 
         <div className="filters">
-          <input
-            type="search"
+          <SearchInput
             className="grow"
-            placeholder="Search tasks…"
             value={taskSearch}
             onChange={(e) => setTaskSearch(e.target.value)}
+            placeholder="Search tasks…"
           />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
             <option value="all">All Statuses</option>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
@@ -242,82 +361,149 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
         </div>
 
         {visibleTasks.length === 0 ? (
-          <Empty>
+          <Empty
+            icon={<ListIcon size={24} />}
+            title={tasks.length === 0 ? "No tasks yet" : "No matching tasks"}
+            action={
+              tasks.length === 0 ? (
+                <button className="btn btn-primary" onClick={() => setModal({ type: "addTask" })}>
+                  <PlusIcon size={16} strokeWidth={2.4} />
+                  Add the first task
+                </button>
+              ) : undefined
+            }
+          >
             {tasks.length === 0
-              ? "This project has no tasks yet. Add the first task."
-              : "No tasks match the selected filter."}
+              ? "This project has no tasks yet. Add the first task to start tracking progress."
+              : "No tasks match the selected filter. Try a different status or search."}
           </Empty>
         ) : (
-          visibleTasks.map((t) => (
-            <div className="list-item" key={t.id}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="row" style={{ gap: 6 }}>
-                  <strong style={t.status === "done" ? { textDecoration: "line-through", color: "var(--muted)" } : undefined}>
-                    {t.title}
-                  </strong>
-                  <CategoryBadge category={t.category} />
-                  <PriorityBadge priority={t.priority} />
-                </div>
-                <p className="small muted" style={{ margin: "3px 0 0" }}>
-                  {t.due_date ? `Due ${formatDateOnly(t.due_date)} · ` : ""}
-                  {`Added ${formatIST(t.created_at)}`}
-                  {t.completed_at ? ` · Done ${formatIST(t.completed_at)}` : ""}
-                </p>
-                {t.notes && <p className="small" style={{ margin: "3px 0 0" }}>{t.notes}</p>}
-                {t.link && (
-                  <p className="small" style={{ margin: "3px 0 0" }}>
-                    <a href={t.link.startsWith("http") ? t.link : `https://${t.link}`} target="_blank" rel="noreferrer">
-                      {t.link}
-                    </a>
+          visibleTasks.map((t) => {
+            const overdue = t.status !== "done" && t.due_date && t.due_date < today;
+            return (
+              <div className="list-item" key={t.id}>
+                <StatusDot status={t.status} />
+                <div className="list-main">
+                  <div className="list-title-row">
+                    <span className={`list-title ${t.status === "done" ? "done" : ""}`}>
+                      {t.title}
+                    </span>
+                    <CategoryBadge category={t.category} />
+                    <PriorityBadge priority={t.priority} />
+                    {overdue && <span className="badge badge-overdue">Overdue</span>}
+                  </div>
+                  <p className="list-meta">
+                    {t.due_date ? `Due ${formatDateOnly(t.due_date)} · ` : ""}
+                    {`Added ${formatIST(t.created_at)}`}
+                    {t.completed_at ? ` · Done ${formatIST(t.completed_at)}` : ""}
                   </p>
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-                <StatusBadge status={t.status} />
-                <div className="row" style={{ gap: 6 }}>
-                  {t.status === "pending" && (
-                    <button className="btn btn-sm" onClick={() => changeStatus(t, "in_progress")}>Start</button>
+                  {t.notes && <p className="list-notes">{t.notes}</p>}
+                  {t.link && (
+                    <p className="list-notes">
+                      <a
+                        href={websiteHref(t.link)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break"
+                      >
+                        {t.link}
+                      </a>
+                    </p>
                   )}
-                  {t.status !== "done" && (
-                    <button className="btn btn-sm btn-primary" onClick={() => changeStatus(t, "done")}>Done ✓</button>
-                  )}
-                  {t.status === "done" && (
-                    <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>Move to Pending</button>
-                  )}
-                  {t.status === "in_progress" && (
-                    <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>Pending</button>
-                  )}
-                  <button className="btn btn-sm" onClick={() => setModal({ type: "editTask", task: t })}>Edit</button>
-                  <button className="btn btn-sm btn-danger" onClick={() => deleteTask(t)}>Delete</button>
+                </div>
+                <div className="list-actions">
+                  <StatusBadge status={t.status} />
+                  <div className="row">
+                    {t.status === "pending" && (
+                      <button className="btn btn-sm" onClick={() => changeStatus(t, "in_progress")}>
+                        <PlayIcon size={13} />
+                        Start
+                      </button>
+                    )}
+                    {t.status !== "done" && (
+                      <button className="btn btn-sm btn-primary" onClick={() => changeStatus(t, "done")}>
+                        <CheckIcon size={13} strokeWidth={2.6} />
+                        Done
+                      </button>
+                    )}
+                    {t.status === "done" && (
+                      <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>
+                        <RotateIcon size={13} />
+                        Move to Pending
+                      </button>
+                    )}
+                    {t.status === "in_progress" && (
+                      <button className="btn btn-sm" onClick={() => changeStatus(t, "pending")}>
+                        <RotateIcon size={13} />
+                        Pending
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => setModal({ type: "editTask", task: t })}
+                    >
+                      <PencilIcon size={13} />
+                      Edit
+                    </button>
+                    <button className="btn btn-sm btn-danger-ghost" onClick={() => deleteTask(t)}>
+                      <TrashIcon size={13} />
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
+      {/* ---------- work history ---------- */}
       <div className="card">
-        <div className="row-between" style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>Work History ({logs.length})</h2>
+        <div className="card-head">
+          <div className="head-text">
+            <h2>
+              Work History
+              <span className="count-chip">{logs.length}</span>
+            </h2>
+            <p>Every work entry logged for this project, latest first.</p>
+          </div>
           <button className="btn" onClick={() => setModal({ type: "addLog" })}>
-            + Add Work Entry
+            <PlusIcon size={16} strokeWidth={2.4} />
+            Add Work Entry
           </button>
         </div>
         {logs.length === 0 ? (
-          <Empty>No work has been logged for this project yet.</Empty>
+          <Empty icon={<ClipboardIcon size={24} />} title="No work logged yet">
+            No work has been logged for this project yet. Add today&apos;s entry
+            to start the history.
+          </Empty>
         ) : (
           logs.map((l) => (
             <div className="list-item" key={l.id}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="row" style={{ gap: 6 }}>
+              <span className="status-dot status-dot-done" aria-hidden="true">
+                <CheckIcon size={12} strokeWidth={3.2} />
+              </span>
+              <div className="list-main">
+                <div className="list-title-row">
                   <CategoryBadge category={l.category} />
                   <span className="small muted">{formatIST(l.created_at)}</span>
                 </div>
-                <p style={{ margin: "4px 0 0" }}>{l.description}</p>
+                <p className="list-notes" style={{ marginTop: 5 }}>{l.description}</p>
               </div>
-              <div className="row" style={{ gap: 6 }}>
-                <button className="btn btn-sm" onClick={() => setModal({ type: "editLog", log: l })}>Edit</button>
-                <button className="btn btn-sm btn-danger" onClick={() => deleteLog(l)}>Delete</button>
+              <div className="list-actions">
+                <div className="row">
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setModal({ type: "editLog", log: l })}
+                  >
+                    <PencilIcon size={13} />
+                    Edit
+                  </button>
+                  <button className="btn btn-sm btn-danger-ghost" onClick={() => deleteLog(l)}>
+                    <TrashIcon size={13} />
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
           ))
@@ -325,22 +511,30 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
       </div>
 
       {modal?.type === "editProject" && (
-        <Modal title="Edit Project" onClose={() => setModal(null)}>
+        <Modal title="Edit Project" subtitle="Update this project's details." onClose={() => setModal(null)}>
           <ProjectForm project={project} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {modal?.type === "addTask" && (
-        <Modal title="Add task" onClose={() => setModal(null)}>
+        <Modal title="Add Task" subtitle={`New task for ${project.name}.`} onClose={() => setModal(null)}>
           <TaskForm projectId={project.id} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {modal?.type === "editTask" && (
-        <Modal title="Edit Task" onClose={() => setModal(null)}>
+        <Modal title="Edit Task" subtitle="Update the task details and status." onClose={() => setModal(null)}>
           <TaskForm task={modal.task} projectId={project.id} onDone={afterChange} onCancel={() => setModal(null)} showToast={showToast} />
         </Modal>
       )}
       {(modal?.type === "addLog" || modal?.type === "editLog") && (
-        <Modal title={modal.type === "addLog" ? "Add Today's Work" : "Edit Work Log Entry"} onClose={() => setModal(null)}>
+        <Modal
+          title={modal.type === "addLog" ? "Add Today's Work" : "Edit Work Log Entry"}
+          subtitle={
+            modal.type === "addLog"
+              ? "Record what you worked on. Date and time are saved automatically."
+              : "Update this work log entry."
+          }
+          onClose={() => setModal(null)}
+        >
           <LogForm
             log={modal.log}
             projects={projects}
