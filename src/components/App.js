@@ -163,7 +163,7 @@ export default function App({ loginId }) {
                 aria-label="Add today's work"
               >
                 <PlusIcon size={17} strokeWidth={2.4} />
-                <span className="btn-label">Add Today&apos;s Work</span>
+                <span className="btn-label">Add Work</span>
               </button>
               <button
                 className="logout-mobile"
@@ -222,7 +222,7 @@ export default function App({ loginId }) {
 
       {quickLogOpen && (
         <Modal
-          title="Add Today's Work"
+          title="Add Work"
           subtitle="Record what you worked on. Date and time are saved automatically."
           onClose={() => setQuickLogOpen(false)}
         >

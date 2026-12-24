@@ -258,7 +258,7 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
             </div>
             {todayLogs.length === 0 ? (
               <Empty icon={<ClipboardIcon size={24} />} title="Nothing logged today">
-                Use the &ldquo;Add Today&apos;s Work&rdquo; button above to add
+                Use the &ldquo;Add Work&rdquo; button above to add
                 your first entry for today.
               </Empty>
             ) : (

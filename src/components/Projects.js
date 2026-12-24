@@ -311,7 +311,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
           <div className="row">
             <button className="btn" onClick={() => setModal({ type: "addLog" })}>
               <PlusIcon size={16} strokeWidth={2.4} />
-              Add Today&apos;s Work
+              Add Work
             </button>
             <button className="btn" onClick={() => setModal({ type: "editProject" })}>
               <PencilIcon size={15} />
@@ -527,7 +527,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
       )}
       {(modal?.type === "addLog" || modal?.type === "editLog") && (
         <Modal
-          title={modal.type === "addLog" ? "Add Today's Work" : "Edit Work Log Entry"}
+          title={modal.type === "addLog" ? "Add Work" : "Edit Work Log Entry"}
           subtitle={
             modal.type === "addLog"
               ? "Record what you worked on. Date and time are saved automatically."

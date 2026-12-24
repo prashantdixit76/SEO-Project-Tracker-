@@ -1,6 +1,6 @@
 import { store } from "@/lib/db";
 import { json, error, readBody, cleanString, requireAuth } from "@/lib/api";
-import { CATEGORIES } from "@/lib/util";
+import { CATEGORIES, parseWorkDateTime } from "@/lib/util";
 
 export async function PUT(request, { params }) {
   const { response } = await requireAuth();
@@ -14,7 +14,13 @@ export async function PUT(request, { params }) {
   const projectId = cleanString(body.project_id ?? existing.project_id, 100);
   if (!(await store.getProject(projectId))) return error("Please select a project.", 400);
   const category = CATEGORIES.includes(body.category) ? body.category : existing.category;
-  const log = await store.updateLog(id, { project_id: projectId, category, description });
+  let createdAt = existing.created_at;
+  if (body.work_date || body.work_time) {
+    const parsed = parseWorkDateTime(body.work_date, body.work_time);
+    if (parsed.error) return error(parsed.error, 400);
+    createdAt = parsed.iso;
+  }
+  const log = await store.updateLog(id, { project_id: projectId, category, description, created_at: createdAt });
   return json({ log });
 }
 

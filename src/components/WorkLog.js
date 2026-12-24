@@ -119,7 +119,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
           )}
           <button className="btn btn-primary" onClick={() => setModal({ type: "add" })}>
             <PlusIcon size={16} strokeWidth={2.4} />
-            Add Today&apos;s Work
+            Add Work
           </button>
         </div>
       </div>
@@ -199,7 +199,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
 
       {modal && (
         <Modal
-          title={modal.type === "add" ? "Add Today's Work" : "Edit Work Log Entry"}
+          title={modal.type === "add" ? "Add Work" : "Edit Work Log Entry"}
           subtitle={
             modal.type === "add"
               ? "Record what you worked on. Date and time are saved automatically."

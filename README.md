@@ -14,9 +14,11 @@ The entire interface is in professional English.
   due date, notes/link. Built-in SEO categories: Website Audit, Keyword
   Research, Location Page, Content, On-Page SEO, Technical SEO, Backlinks,
   Ranking Check, GBP Post, GBP Optimisation, Other.
-- **Daily Work Log:** "+ Add Today's Work" — select the project and category,
-  describe the work completed, and the date/time (India time) is recorded
-  automatically. Filter by project and date, search, edit/delete.
+- **Daily Work Log:** "+ Add Work" — select the project and category,
+  describe the work completed, and pick the work date and time (India time;
+  defaults to today/now, and a past date can be chosen to add a missed day's
+  work — future dates are not allowed). Filter by project and date, search,
+  edit/delete (the date/time can also be changed while editing).
 - **Monthly Report:** select a project and month to generate a professional
   English report with date-wise work details, a category summary and
   completed tasks. Use **Copy Report** to paste it anywhere, or

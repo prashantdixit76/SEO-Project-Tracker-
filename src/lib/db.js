@@ -199,8 +199,9 @@ const neonStore = {
   async createLog(data) {
     const sql = await getSql();
     const rows = await sql`
-      INSERT INTO work_logs (id, project_id, category, description)
-      VALUES (${newId()}, ${data.project_id}, ${data.category}, ${data.description})
+      INSERT INTO work_logs (id, project_id, category, description, created_at)
+      VALUES (${newId()}, ${data.project_id}, ${data.category}, ${data.description},
+              ${data.created_at || nowIso()})
       RETURNING *`;
     return normalizeRow(rows[0]);
   },
@@ -208,7 +209,8 @@ const neonStore = {
     const sql = await getSql();
     const rows = await sql`
       UPDATE work_logs SET project_id = ${data.project_id}, category = ${data.category},
-        description = ${data.description}, updated_at = now()
+        description = ${data.description},
+        created_at = COALESCE(${data.created_at || null}::timestamptz, created_at), updated_at = now()
       WHERE id = ${id} RETURNING *`;
     return rows[0] ? normalizeRow(rows[0]) : null;
   },
@@ -378,7 +380,7 @@ const jsonStore = {
       project_id: data.project_id,
       category: data.category,
       description: data.description,
-      created_at: nowIso(),
+      created_at: data.created_at || nowIso(),
       updated_at: nowIso(),
     };
     db.work_logs.push(log);
@@ -393,6 +395,7 @@ const jsonStore = {
       project_id: data.project_id,
       category: data.category,
       description: data.description,
+      created_at: data.created_at || log.created_at,
       updated_at: nowIso(),
     });
     writeJsonDb(db);

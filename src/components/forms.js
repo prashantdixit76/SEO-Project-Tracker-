@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { CATEGORIES, STATUSES, PRIORITIES } from "@/lib/util";
+import { CATEGORIES, STATUSES, PRIORITIES, todayIST, istDateString, istTimeString } from "@/lib/util";
 import { AlertIcon, ClockIcon, CheckIcon, PlusIcon } from "./icons";
 
 function useSubmit(onDone, showToast) {
@@ -198,6 +198,8 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
     project_id: log?.project_id || defaultProjectId || projects[0]?.id || "",
     category: log?.category || "Other",
     description: log?.description || "",
+    work_date: log ? istDateString(log.created_at) : todayIST(),
+    work_time: log ? istTimeString(log.created_at) : istTimeString(),
   });
   const { busy, error, run } = useSubmit(onDone, showToast);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -219,7 +221,7 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
             log
               ? api(`/api/logs/${log.id}`, { method: "PUT", body: form })
               : api("/api/logs", { method: "POST", body: form }),
-          log ? "Work log entry updated successfully" : "Today's work added successfully"
+          log ? "Work log entry updated successfully" : "Work entry added successfully"
         );
       }}
     >
@@ -254,9 +256,26 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
           autoFocus
         />
       </label>
+      <div className="form-grid">
+        <label className="field">
+          <span>Work date</span>
+          <input
+            type="date"
+            value={form.work_date}
+            max={todayIST()}
+            onChange={set("work_date")}
+            required
+          />
+        </label>
+        <label className="field">
+          <span>Work time</span>
+          <input type="time" value={form.work_time} onChange={set("work_time")} required />
+        </label>
+      </div>
       <p className="form-hint">
         <ClockIcon size={14} />
-        The date and time will be recorded automatically (India time).
+        Defaults to today and the current time (India time). Change the date to
+        add work for a day you missed.
       </p>
       <div className="form-actions">
         <button className="btn btn-ghost" type="button" onClick={onCancel}>

@@ -146,6 +146,49 @@ let taskId;
   );
 }
 
+// 11b. Backdated work entry (missed day) + edit date + future rejected
+{
+  const istToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const shift = (ymd, days) => {
+    const d = new Date(`${ymd}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  const backDate = shift(istToday, -3);
+  const { status, data } = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "Content", description: "Backdated missed-day work entry", work_date: backDate, work_time: "11:30" },
+  });
+  // 11:30 IST = 06:00 UTC
+  check("POST /api/logs backdated date+time stored", status === 201 && data.log?.created_at === `${backDate}T06:00:00.000Z`, `status=${status} created_at=${data.log?.created_at}`);
+  const backLogId = data.log?.id;
+  const byDate = await call(`/api/logs?date=${backDate}`);
+  check("Backdated entry groups under its date", byDate.data.logs?.some((l) => l.id === backLogId));
+  const dash = await call("/api/dashboard");
+  check("Backdated entry not in Today's Work", dash.data.stats?.todayLogs === 1, JSON.stringify(dash.data.stats));
+  const rep = await call(`/api/report?projectId=${projectId}&month=${backDate.slice(0, 7)}`);
+  check("Backdated entry in its month report", rep.data.text?.includes("Backdated missed-day work entry"));
+  // Edit: move it to 2 days ago, 3:45 PM IST (= 10:15 UTC)
+  const moveDate = shift(istToday, -2);
+  const edited = await call(`/api/logs/${backLogId}`, {
+    method: "PUT",
+    body: { project_id: projectId, category: "Content", description: "Backdated missed-day work entry", work_date: moveDate, work_time: "15:45" },
+  });
+  check("PUT /api/logs edit moves date+time", edited.status === 200 && edited.data.log?.created_at === `${moveDate}T10:15:00.000Z`, `status=${edited.status} created_at=${edited.data.log?.created_at}`);
+  const oldDateList = await call(`/api/logs?date=${backDate}`);
+  check("Moved entry no longer under old date", !oldDateList.data.logs?.some((l) => l.id === backLogId));
+  const future = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "Content", description: "Future work should be rejected", work_date: shift(istToday, 1), work_time: "10:00" },
+  });
+  check("Future work date -> 400", future.status === 400, `status=${future.status}`);
+  const invalid = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "Content", description: "Invalid date should be rejected", work_date: "2026-02-31", work_time: "10:00" },
+  });
+  check("Invalid work date -> 400", invalid.status === 400, `status=${invalid.status}`);
+}
+
 // 12. Logout + wrong password + correct login
 {
   await call("/api/logout", { method: "POST" });
