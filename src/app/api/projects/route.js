@@ -1,5 +1,6 @@
 import { store } from "@/lib/db";
 import { json, error, readBody, cleanString, requireAuth } from "@/lib/api";
+import { validDateString } from "@/lib/validate";
 
 export async function GET() {
   const { response } = await requireAuth();
@@ -32,6 +33,7 @@ export async function POST(request) {
     client: cleanString(body.client, 200),
     location: cleanString(body.location, 200),
     notes: cleanString(body.notes),
+    assigned_date: validDateString(body.assigned_date),
   });
   return json({ project }, 201);
 }

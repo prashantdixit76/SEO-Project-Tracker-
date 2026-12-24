@@ -8,7 +8,16 @@ The entire interface is in professional English.
   your Login ID and password; the dashboard opens only after login.
 - **Dashboard:** all projects, pending / in-progress / done counts, today's
   work, and tasks that need attention (stuck or overdue).
-- **Projects:** add / edit / delete (name, website, client, location, notes).
+- **Projects:** add / edit / delete (name, website, client, location, notes,
+  assigned date). The assigned date is shown on project cards, the dashboard,
+  the project page and in reports.
+- **Project Sheets & Links:** inside each project, save all work sheet URLs
+  with a title and a note on what each link is for; open or copy them in one
+  click.
+- **About the Project:** business details, notes, external information, and
+  multiple IDs & passwords (WordPress, GBP, Search Console, …). Passwords are
+  stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`), never in
+  plain text, and shown masked with an eye toggle and copy buttons.
 - **Tasks:** add tasks one by one inside each project — status
   Pending → In Progress → Done/Approved (can be moved back), priority,
   due date, notes/link. Built-in SEO categories: Website Audit, Keyword
@@ -19,10 +28,12 @@ The entire interface is in professional English.
   defaults to today/now, and a past date can be chosen to add a missed day's
   work — future dates are not allowed). Filter by project and date, search,
   edit/delete (the date/time can also be changed while editing).
-- **Monthly Report:** select a project and month to generate a professional
-  English report with date-wise work details, a category summary and
-  completed tasks. Use **Copy Report** to paste it anywhere, or
-  **Download** (.md).
+- **Reports:** select a project (or All Projects) and a date range (presets:
+  This Month, Last Month, Last 30 Days, or a custom From–To range) to
+  generate a professional English report with a visual summary (stat cards,
+  category bar chart), date-wise work details table, completed tasks and
+  pending work. **Download PDF**, **Download DOC** (Word/Google Docs), or
+  **Copy Report** to paste it anywhere.
 
 Tech: Next.js (App Router) + Neon Postgres. Mobile responsive — updates can
 be made from a phone.

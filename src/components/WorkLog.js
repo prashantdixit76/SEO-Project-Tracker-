@@ -28,6 +28,8 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
   const [projectFilter, setProjectFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [allCategories, setAllCategories] = useState([]);
   const [modal, setModal] = useState(null); // {type:'add'} | {type:'edit', log}
 
   const projectName = useMemo(
@@ -49,6 +51,12 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
   }, [projectFilter, dateFilter, search]);
 
   useEffect(() => {
+    api("/api/categories")
+      .then((d) => setAllCategories(d.categories || []))
+      .catch(() => {});
+  }, [refreshKey]);
+
+  useEffect(() => {
     const t = setTimeout(load, search ? 300 : 0);
     return () => clearTimeout(t);
   }, [load, refreshKey, search]);
@@ -68,15 +76,16 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
     if (!logs) return [];
     const map = new Map();
     for (const log of logs) {
+      if (categoryFilter && log.category !== categoryFilter) continue;
       const date = istDateString(log.created_at);
       if (!map.has(date)) map.set(date, []);
       map.get(date).push(log);
     }
     return [...map.entries()];
-  }, [logs]);
+  }, [logs, categoryFilter]);
 
   const today = todayIST();
-  const hasFilters = Boolean(projectFilter || dateFilter || search);
+  const hasFilters = Boolean(projectFilter || dateFilter || search || categoryFilter);
 
   return (
     <div>
@@ -90,6 +99,16 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
             <option value="">All Projects</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="">All Categories</option>
+            {allCategories.map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <input
@@ -111,6 +130,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
                 setProjectFilter("");
                 setDateFilter("");
                 setSearch("");
+                setCategoryFilter("");
               }}
             >
               <XIcon size={15} />
@@ -132,7 +152,7 @@ export default function WorkLog({ projects, showToast, refreshKey }) {
       )}
       {!logs ? (
         <Loading label="Loading work log…" />
-      ) : logs.length === 0 ? (
+      ) : logs.length === 0 || grouped.length === 0 ? (
         <Empty
           icon={<ClipboardIcon size={24} />}
           title={hasFilters ? "No matching entries" : "No work logged yet"}

@@ -257,6 +257,55 @@ export const UserIcon = makeIcon(
   </>
 );
 
+export const LinkIcon = makeIcon(
+  <>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </>
+);
+
+export const SheetIcon = makeIcon(
+  <>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M3 15h18" />
+    <path d="M9 3v18" />
+    <path d="M15 3v18" />
+  </>
+);
+
+export const KeyIcon = makeIcon(
+  <>
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="m11 12 9.5-9.5" />
+    <path d="M16 7l3 3" />
+  </>
+);
+
+export const InfoIcon = makeIcon(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </>
+);
+
+export const EyeIcon = makeIcon(
+  <>
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+    <circle cx="12" cy="12" r="3" />
+  </>
+);
+
+export const EyeOffIcon = makeIcon(
+  <>
+    <path d="M10.73 5.08a10.43 10.43 0 0 1 1.27-.08 10.75 10.75 0 0 1 9.94 6.35 1 1 0 0 1 0 .7 10.8 10.8 0 0 1-1.67 2.68" />
+    <path d="M6.61 6.61A13.53 13.53 0 0 0 2.06 11.65a1 1 0 0 0 0 .7 10.75 10.75 0 0 0 9.94 6.65c.68 0 1.35-.07 2-.2" />
+    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+    <path d="m2 2 20 20" />
+  </>
+);
+
 /** Brand logo mark: indigo rounded square with a white growth line. */
 export function LogoMark({ size = 40, className }) {
   return (

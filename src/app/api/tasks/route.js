@@ -1,6 +1,6 @@
 import { store } from "@/lib/db";
 import { json, error, readBody, cleanString, requireAuth } from "@/lib/api";
-import { validateTaskBody } from "@/lib/validate";
+import { validateTaskBody, resolveCategory } from "@/lib/validate";
 
 
 export async function GET(request) {
@@ -16,6 +16,7 @@ export async function POST(request) {
   if (response) return response;
   const body = await readBody(request);
   const data = validateTaskBody(body);
+  data.category = (await resolveCategory(data.category)) || "Other";
   if (!data.title) return error("Please enter the task.");
   const projectId = cleanString(body.project_id, 100);
   if (!projectId || !(await store.getProject(projectId))) return error("Please select a project.", 400);

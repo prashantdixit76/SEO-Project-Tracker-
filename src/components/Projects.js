@@ -17,6 +17,7 @@ import {
   StatusDot,
 } from "./ui";
 import { ProjectForm, TaskForm, LogForm } from "./forms";
+import { SheetsAndLinks, AboutProject } from "./ProjectExtras";
 import {
   PlusIcon,
   PencilIcon,
@@ -34,6 +35,7 @@ import {
   UserIcon,
   AlertIcon,
   ChevronRightIcon,
+  CalendarIcon,
 } from "./icons";
 
 function websiteHref(website) {
@@ -111,6 +113,12 @@ export function ProjectList({ projects, reloadProjects, openProject, showToast }
                       {[p.client, p.location].filter(Boolean).join(" · ") ||
                         "No client details added"}
                     </div>
+                    {p.assigned_date && (
+                      <div className="assigned-line">
+                        <CalendarIcon size={13} />
+                        Assigned on {formatDateOnly(p.assigned_date)}
+                      </div>
+                    )}
                     {p.website && (
                       <a
                         className="website-link"
@@ -185,6 +193,8 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [allCategories, setAllCategories] = useState([]);
   const [taskSearch, setTaskSearch] = useState("");
   const [modal, setModal] = useState(null);
   // modal: {type:'editProject'} | {type:'addTask'} | {type:'editTask',task} | {type:'addLog'} | {type:'editLog',log}
@@ -200,6 +210,12 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  useEffect(() => {
+    api("/api/categories")
+      .then((d) => setAllCategories(d.categories || []))
+      .catch(() => {});
+  }, [refreshKey]);
 
   function afterChange() {
     setModal(null);
@@ -251,7 +267,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
   }
   if (!data) return <Loading label="Loading project…" />;
 
-  const { project, tasks, logs } = data;
+  const { project, tasks, logs, links = [], about, credentials = [] } = data;
   const counts = {
     total: tasks.length,
     pending: tasks.filter((t) => t.status === "pending").length,
@@ -263,6 +279,7 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
 
   const visibleTasks = tasks.filter((t) => {
     if (statusFilter !== "all" && t.status !== statusFilter) return false;
+    if (categoryFilter !== "all" && t.category !== categoryFilter) return false;
     const q = taskSearch.trim().toLowerCase();
     if (q && !`${t.title} ${t.category} ${t.notes}`.toLowerCase().includes(q)) return false;
     return true;
@@ -304,6 +321,20 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
                     </a>
                   </span>
                 )}
+                {project.assigned_date && (
+                  <span className="meta-chip meta-chip-assigned">
+                    <CalendarIcon size={13} />
+                    Assigned on {formatDateOnly(project.assigned_date)}
+                  </span>
+                )}
+              </div>
+            )}
+            {!project.client && !project.location && !project.website && project.assigned_date && (
+              <div className="meta-chips">
+                <span className="meta-chip meta-chip-assigned">
+                  <CalendarIcon size={13} />
+                  Assigned on {formatDateOnly(project.assigned_date)}
+                </span>
               </div>
             )}
             {project.notes && <p className="detail-notes">{project.notes}</p>}
@@ -324,6 +355,23 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
           <CountPills counts={counts} />
         </div>
       </div>
+
+      {/* ---------- sheets & links ---------- */}
+      <SheetsAndLinks
+        projectId={project.id}
+        links={links}
+        reload={load}
+        showToast={showToast}
+      />
+
+      {/* ---------- about + credentials ---------- */}
+      <AboutProject
+        project={project}
+        about={about}
+        credentials={credentials}
+        reload={load}
+        showToast={showToast}
+      />
 
       {/* ---------- tasks ---------- */}
       <div className="card">
@@ -356,6 +404,16 @@ export function ProjectDetail({ projectId, projects, reloadProjects, goBack, sho
             <option value="all">All Statuses</option>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="all">All Categories</option>
+            {allCategories.map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
         </div>

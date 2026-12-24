@@ -49,6 +49,10 @@ console.log(`Smoke test against ${BASE}`);
 {
   const { status } = await call("/api/projects");
   check("GET /api/projects without login -> 401", status === 401, `status=${status}`);
+  for (const path of ["/api/categories", "/api/report?projectId=all"]) {
+    const r = await call(path);
+    check(`GET ${path} without login -> 401`, r.status === 401, `status=${r.status}`);
+  }
 }
 
 // 3. First-time setup state
@@ -81,10 +85,10 @@ let projectId;
 {
   const { status, data } = await call("/api/projects", {
     method: "POST",
-    body: { name: "Test Dental Clinic", website: "https://example.com", client: "Test Client", location: "Mathura", notes: "smoke" },
+    body: { name: "Test Dental Clinic", website: "https://example.com", client: "Test Client", location: "Mathura", notes: "smoke", assigned_date: "2026-12-01" },
   });
   projectId = data.project?.id;
-  check("POST /api/projects", status === 201 && Boolean(projectId), `status=${status}`);
+  check("POST /api/projects with assigned date", status === 201 && Boolean(projectId) && data.project?.assigned_date === "2026-12-01", `status=${status} assigned=${data.project?.assigned_date}`);
 }
 
 // 7. Add tasks
@@ -137,11 +141,12 @@ let taskId;
   const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date());
   const { status, data } = await call(`/api/report?projectId=${projectId}&month=${month}`);
   check(
-    "GET /api/report has English report text",
+    "GET /api/report (legacy month) has English report text",
     status === 200 &&
-      data.text?.includes("Monthly SEO Work Report") &&
+      data.text?.includes("SEO Work Report") &&
       data.text?.includes("Published 2 Google Business Profile posts") &&
-      data.text?.includes("Tasks Completed"),
+      data.text?.includes("Tasks Completed") &&
+      data.text?.includes("Project assigned on: 1 Dec 2026"),
     `status=${status}`
   );
 }
@@ -166,8 +171,8 @@ let taskId;
   check("Backdated entry groups under its date", byDate.data.logs?.some((l) => l.id === backLogId));
   const dash = await call("/api/dashboard");
   check("Backdated entry not in Today's Work", dash.data.stats?.todayLogs === 1, JSON.stringify(dash.data.stats));
-  const rep = await call(`/api/report?projectId=${projectId}&month=${backDate.slice(0, 7)}`);
-  check("Backdated entry in its month report", rep.data.text?.includes("Backdated missed-day work entry"));
+  const rep = await call(`/api/report?projectId=${projectId}&from=${backDate}&to=${backDate}`);
+  check("Backdated entry in its date-range report", rep.data.text?.includes("Backdated missed-day work entry") && rep.data.summary?.totalEntries === 1);
   // Edit: move it to 2 days ago, 3:45 PM IST (= 10:15 UTC)
   const moveDate = shift(istToday, -2);
   const edited = await call(`/api/logs/${backLogId}`, {
@@ -187,6 +192,124 @@ let taskId;
     body: { project_id: projectId, category: "Content", description: "Invalid date should be rejected", work_date: "2026-02-31", work_time: "10:00" },
   });
   check("Invalid work date -> 400", invalid.status === 400, `status=${invalid.status}`);
+}
+
+
+// 11c. Custom categories: add, dedupe, reuse in task + log
+{
+  const created = await call("/api/categories", { method: "POST", body: { name: "Local Citations" } });
+  check("POST /api/categories creates custom category", created.status === 201 && created.data.category === "Local Citations", `status=${created.status}`);
+  const dupe = await call("/api/categories", { method: "POST", body: { name: "local citations" } });
+  check("Custom category deduped case-insensitively", dupe.data.category === "Local Citations" && dupe.data.created === false);
+  const dupeDefault = await call("/api/categories", { method: "POST", body: { name: "content" } });
+  check("Default category deduped", dupeDefault.data.category === "Content" && dupeDefault.data.created === false);
+  const list = await call("/api/categories");
+  check("GET /api/categories includes custom", list.data.categories?.includes("Local Citations") && list.data.categories?.includes("Other"));
+  const task = await call("/api/tasks", { method: "POST", body: { project_id: projectId, title: "Submit 20 local citations", category: "Local Citations" } });
+  check("Task accepts custom category", task.status === 201 && task.data.task?.category === "Local Citations", `status=${task.status} cat=${task.data.task?.category}`);
+  const log = await call("/api/logs", { method: "POST", body: { project_id: projectId, category: "local citations", description: "Submitted citations on 10 directories" } });
+  check("Work log accepts custom category (canonical name)", log.status === 201 && log.data.log?.category === "Local Citations", `status=${log.status} cat=${log.data.log?.category}`);
+}
+
+// 11d. Project sheets & links CRUD + URL validation
+let linkId;
+{
+  const created = await call(`/api/projects/${projectId}/links`, {
+    method: "POST",
+    body: { title: "Keyword Ranking Sheet", url: "https://docs.google.com/spreadsheets/d/test", purpose: "Weekly ranking tracker" },
+  });
+  linkId = created.data.link?.id;
+  check("POST project link", created.status === 201 && Boolean(linkId) && Boolean(created.data.link?.created_at), `status=${created.status}`);
+  const bad = await call(`/api/projects/${projectId}/links`, {
+    method: "POST",
+    body: { title: "Bad", url: "javascript:alert(1)", purpose: "" },
+  });
+  check("Non-http link rejected -> 400", bad.status === 400, `status=${bad.status}`);
+  const edited = await call(`/api/links/${linkId}`, {
+    method: "PUT",
+    body: { title: "Ranking Sheet (Updated)", url: "https://docs.google.com/spreadsheets/d/test2", purpose: "Updated purpose" },
+  });
+  check("PUT project link", edited.status === 200 && edited.data.link?.title === "Ranking Sheet (Updated)");
+  const detail = await call(`/api/projects/${projectId}`);
+  check("Project detail includes links", detail.data.links?.some((l) => l.id === linkId));
+}
+
+// 11e. About the project + credentials (encrypted at rest)
+{
+  const saved = await call(`/api/projects/${projectId}/about`, {
+    method: "PUT",
+    body: { about_business: "Dental clinic in Mathura", notes: "Focus on implants", external_info: "Competitor: SmileCare" },
+  });
+  check("PUT project about", saved.status === 200 && saved.data.about?.about_business === "Dental clinic in Mathura");
+  const secret = "WpSecret!234";
+  const cred = await call(`/api/projects/${projectId}/credentials`, {
+    method: "POST",
+    body: { label: "WordPress Admin", login_id: "admin@test.com", password: secret, login_url: "https://example.com/wp-admin", note: "Main site" },
+  });
+  const credId = cred.data.credential?.id;
+  check("POST credential", cred.status === 201 && Boolean(credId), `status=${cred.status}`);
+  check("Credential reveal returns original password", cred.data.credential?.password === secret);
+  if (process.env.SMOKE_DB_PATH) {
+    const fs = await import("fs");
+    const raw = fs.readFileSync(process.env.SMOKE_DB_PATH, "utf8");
+    check("Password NOT stored in plaintext", !raw.includes(secret));
+    check("Password stored encrypted (v1: format)", raw.includes("v1:"));
+  }
+  const second = await call(`/api/projects/${projectId}/credentials`, {
+    method: "POST",
+    body: { label: "Google Business Profile", login_id: "gbp@test.com", password: "GbpSecret!567" },
+  });
+  check("Multiple credentials allowed", second.status === 201);
+  const detail = await call(`/api/projects/${projectId}`);
+  check(
+    "Project detail includes about + credentials",
+    detail.data.about?.notes === "Focus on implants" && detail.data.credentials?.length === 2
+  );
+  const edited = await call(`/api/credentials/${credId}`, {
+    method: "PUT",
+    body: { label: "WordPress Admin", login_id: "admin2@test.com", password: "NewSecret!890", password_changed: true, login_url: "https://example.com/wp-admin", note: "" },
+  });
+  check("PUT credential updates password", edited.status === 200 && edited.data.credential?.password === "NewSecret!890" && edited.data.credential?.login_id === "admin2@test.com");
+  const removed = await call(`/api/credentials/${second.data.credential.id}`, { method: "DELETE" });
+  check("DELETE credential", removed.status === 200);
+  const removedLink = await call(`/api/links/${linkId}`, { method: "DELETE" });
+  check("DELETE project link", removedLink.status === 200);
+}
+
+// 11f. Report: date range filtering, all projects, PDF/DOC generation
+{
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const range = await call(`/api/report?projectId=${projectId}&from=${today}&to=${today}`);
+  check(
+    "Report date-range includes today's entries only",
+    range.status === 200 && range.data.summary?.totalEntries >= 2 && range.data.from === today && range.data.to === today,
+    `entries=${range.data.summary?.totalEntries}`
+  );
+  const empty = await call(`/api/report?projectId=${projectId}&from=2020-01-01&to=2020-01-31`);
+  check("Report empty range", empty.status === 200 && empty.data.summary?.totalEntries === 0);
+  const badRange = await call(`/api/report?projectId=${projectId}&from=${today}&to=2020-01-01`);
+  check("Report from>to -> 400", badRange.status === 400, `status=${badRange.status}`);
+  const all = await call(`/api/report?projectId=all&from=${today}&to=${today}`);
+  check("Report all projects", all.status === 200 && all.data.isAll === true && all.data.title === "All Projects");
+
+  const { buildReportPdf, buildReportDocHtml, reportFilename } = await import("../src/lib/reportExport.js");
+  const doc = await buildReportPdf(range.data);
+  const pdfBlob = doc.output("blob");
+  check("PDF generation produces non-empty file", pdfBlob.size > 3000, `size=${pdfBlob.size}`);
+  check("PDF filename format", /^Test-Dental-Clinic-SEO-Report-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.pdf$/.test(reportFilename(range.data, "pdf")), reportFilename(range.data, "pdf"));
+  const html = buildReportDocHtml(range.data);
+  check(
+    "DOC generation has header, stats, bars, table",
+    html.includes("SEO PROJECT TRACKER") && html.includes("Work Entries") &&
+      html.includes("Work by Category") && html.includes("Date-wise Work Details") &&
+      html.includes("Assigned on") === false && html.includes("Project assigned on")
+  );
+  const evil = buildReportDocHtml({
+    ...range.data,
+    title: "<script>alert(1)</script>",
+    logs: [{ id: "x", created_at: new Date().toISOString(), category: "Content", description: "<img src=x onerror=alert(1)>", project_name: "" }],
+  });
+  check("DOC escapes user content", !evil.includes("<script>alert(1)") && !evil.includes("<img src=x"));
 }
 
 // 12. Logout + wrong password + correct login

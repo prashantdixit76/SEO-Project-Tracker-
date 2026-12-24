@@ -24,6 +24,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   FolderIcon,
+  CalendarIcon,
 } from "./icons";
 
 const KPIS = [
@@ -198,6 +199,12 @@ export default function Dashboard({ openProject, refreshKey, showToast }) {
                               p.website ||
                               "No client details added"}
                           </div>
+                          {p.assigned_date && (
+                            <div className="assigned-line">
+                              <CalendarIcon size={13} />
+                              Assigned on {formatDateOnly(p.assigned_date)}
+                            </div>
+                          )}
                         </div>
                         <ChevronRightIcon size={18} className="open-hint" />
                       </div>

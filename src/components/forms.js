@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { CATEGORIES, STATUSES, PRIORITIES, todayIST, istDateString, istTimeString } from "@/lib/util";
 import { AlertIcon, ClockIcon, CheckIcon, PlusIcon } from "./icons";
@@ -54,6 +54,114 @@ function FormActions({ busy, submitLabel, onCancel }) {
   );
 }
 
+/**
+ * Category dropdown with custom categories. Selecting "+ Add New Category"
+ * reveals an inline input; adding saves it permanently (API) and selects it,
+ * so it appears in every future dropdown.
+ */
+export function CategorySelect({ value, onChange }) {
+  const [categories, setCategories] = useState(CATEGORIES);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    api("/api/categories")
+      .then((data) => {
+        if (!cancelled && data.categories?.length) setCategories(data.categories);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function addCategory() {
+    const name = newName.trim();
+    if (!name) {
+      setError("Please enter a category name.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api("/api/categories", { method: "POST", body: { name } });
+      setCategories((prev) =>
+        prev.some((c) => c.toLowerCase() === data.category.toLowerCase())
+          ? prev
+          : [...prev, data.category]
+      );
+      onChange(data.category);
+      setAdding(false);
+      setNewName("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const options = categories.includes(value) ? categories : [...categories, value];
+
+  return (
+    <>
+      <select
+        value={adding ? "__add__" : value}
+        onChange={(e) => {
+          if (e.target.value === "__add__") {
+            setAdding(true);
+            setError("");
+          } else {
+            onChange(e.target.value);
+          }
+        }}
+        aria-label="Category"
+      >
+        {options.map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+        <option value="__add__">+ Add New Category</option>
+      </select>
+      {adding && (
+        <div className="add-category">
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addCategory();
+              }
+            }}
+            placeholder="New category name, e.g. Local Citations"
+            maxLength={60}
+            autoFocus
+            aria-label="New category name"
+          />
+          <button type="button" className="btn btn-sm btn-primary" onClick={addCategory} disabled={busy}>
+            {busy ? "Adding…" : "Add"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => {
+              setAdding(false);
+              setNewName("");
+              setError("");
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      {error && <span className="field-error">{error}</span>}
+    </>
+  );
+}
+
 export function ProjectForm({ project, onDone, onCancel, showToast }) {
   const [form, setForm] = useState({
     name: project?.name || "",
@@ -61,6 +169,7 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
     client: project?.client || "",
     location: project?.location || "",
     notes: project?.notes || "",
+    assigned_date: project?.assigned_date || todayIST(),
   });
   const { busy, error, run } = useSubmit(onDone, showToast);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -97,6 +206,10 @@ export function ProjectForm({ project, onDone, onCancel, showToast }) {
         <label className="field">
           <span>Location</span>
           <input type="text" value={form.location} onChange={set("location")} placeholder="e.g. Georgetown, USA" />
+        </label>
+        <label className="field">
+          <span>Assigned Date</span>
+          <input type="date" value={form.assigned_date} onChange={set("assigned_date")} />
         </label>
       </div>
       <label className="field">
@@ -147,14 +260,13 @@ export function TaskForm({ task, projectId, onDone, onCancel, showToast }) {
         <input type="text" value={form.title} onChange={set("title")} placeholder="e.g. Complete on-page SEO for the homepage" required autoFocus />
       </label>
       <div className="form-grid">
-        <label className="field">
+        <div className="field">
           <span>Category</span>
-          <select value={form.category} onChange={set("category")}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+          <CategorySelect
+            value={form.category}
+            onChange={(category) => setForm({ ...form, category })}
+          />
+        </div>
         <label className="field">
           <span>Status</span>
           <select value={form.status} onChange={set("status")}>
@@ -235,14 +347,13 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
             ))}
           </select>
         </label>
-        <label className="field">
+        <div className="field">
           <span>Category</span>
-          <select value={form.category} onChange={set("category")}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+          <CategorySelect
+            value={form.category}
+            onChange={(category) => setForm({ ...form, category })}
+          />
+        </div>
       </div>
       <label className="field">
         <span>

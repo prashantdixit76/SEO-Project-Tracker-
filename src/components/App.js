@@ -25,7 +25,7 @@ const NAV = [
   { key: "dashboard", label: "Dashboard", short: "Dashboard", Icon: GridIcon },
   { key: "projects", label: "Projects", short: "Projects", Icon: BriefcaseIcon },
   { key: "logs", label: "Work Log", short: "Work Log", Icon: ClipboardIcon },
-  { key: "report", label: "Monthly Report", short: "Report", Icon: ChartIcon },
+  { key: "report", label: "Reports", short: "Reports", Icon: ChartIcon },
 ];
 
 const TITLES = {
@@ -33,7 +33,7 @@ const TITLES = {
   projects: ["Projects", "Manage your SEO projects, tasks and progress"],
   project: ["Project", "Tasks and work history for this project"],
   logs: ["Daily Work Log", "What you worked on, on which project, and on which day"],
-  report: ["Monthly Report", "Your month-end report, ready in one click"],
+  report: ["Reports", "Date-range work reports in PDF and DOC, ready to send"],
 };
 
 function todayLabelIST() {

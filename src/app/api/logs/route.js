@@ -1,6 +1,7 @@
 import { store } from "@/lib/db";
 import { json, error, readBody, cleanString, requireAuth } from "@/lib/api";
-import { CATEGORIES, istDateString, parseWorkDateTime } from "@/lib/util";
+import { istDateString, parseWorkDateTime } from "@/lib/util";
+import { resolveCategory } from "@/lib/validate";
 
 export async function GET(request) {
   const { response } = await requireAuth();
@@ -29,7 +30,7 @@ export async function POST(request) {
   if (!description) return error("Please describe the work completed.");
   const projectId = cleanString(body.project_id, 100);
   if (!projectId || !(await store.getProject(projectId))) return error("Please select a project.", 400);
-  const category = CATEGORIES.includes(body.category) ? body.category : "Other";
+  const category = (await resolveCategory(body.category)) || "Other";
   // Optional chosen work date/time (Asia/Kolkata) for adding a missed day's
   // work; defaults to now when not sent.
   let createdAt;
