@@ -26,7 +26,7 @@ export async function POST(request) {
   const { response } = await requireAuth();
   if (response) return response;
   const body = await readBody(request);
-  const description = cleanString(body.description);
+  const description = cleanString(body.description, 10000);
   if (!description) return error("Please describe the work completed.");
   const projectId = cleanString(body.project_id, 100);
   if (!projectId || !(await store.getProject(projectId))) return error("Please select a project.", 400);

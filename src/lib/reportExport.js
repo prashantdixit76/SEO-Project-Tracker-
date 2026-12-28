@@ -27,6 +27,11 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+/** Escape HTML and keep the writer's line breaks exactly as written. */
+function escapeHtmlWithBreaks(value) {
+  return escapeHtml(value).replace(/\r\n|\r|\n/g, "<br>");
+}
+
 function timeLabel(iso) {
   return formatIST(iso).split(", ").slice(1).join(", ");
 }
@@ -337,7 +342,7 @@ export function buildReportDocHtml(report) {
             escapeHtml(timeLabel(l.created_at)),
             ...(report.isAll ? [escapeHtml(l.project_name)] : []),
             escapeHtml(l.category),
-            escapeHtml(l.description),
+            escapeHtmlWithBreaks(l.description),
           ];
           return `<tr>${cells.map((c) => td(c, i)).join("")}</tr>`;
         })
@@ -350,7 +355,7 @@ export function buildReportDocHtml(report) {
           (t) =>
             `<li style="font-size:10.5pt;color:#1e293b;margin-bottom:4px;"><b>[${escapeHtml(t.category)}]</b>${
               report.isAll && t.project_name ? ` (${escapeHtml(t.project_name)})` : ""
-            } ${escapeHtml(t.title)} — completed on ${escapeHtml(formatDateOnly(istDateString(t.completed_at)))}</li>`
+            } ${escapeHtmlWithBreaks(t.title)} — completed on ${escapeHtml(formatDateOnly(istDateString(t.completed_at)))}</li>`
         )
         .join("")
     : `<li style="font-size:10.5pt;color:#64748b;">No tasks marked completed in this period.</li>`;
@@ -361,7 +366,7 @@ export function buildReportDocHtml(report) {
           const status = t.status === "in_progress" ? "In Progress" : "Pending";
           return `<li style="font-size:10.5pt;color:#1e293b;margin-bottom:4px;"><b>[${escapeHtml(t.category)}]</b>${
             report.isAll && t.project_name ? ` (${escapeHtml(t.project_name)})` : ""
-          } ${escapeHtml(t.title)} — ${status}${t.due_date ? ` (due ${escapeHtml(formatDateOnly(t.due_date))})` : ""}</li>`;
+          } ${escapeHtmlWithBreaks(t.title)} — ${status}${t.due_date ? ` (due ${escapeHtml(formatDateOnly(t.due_date))})` : ""}</li>`;
         })
         .join("")
     : `<li style="font-size:10.5pt;color:#64748b;">No pending tasks.</li>`;

@@ -10,7 +10,7 @@ export async function PUT(request, { params }) {
   const existing = await store.getLog(id);
   if (!existing) return error("Work log entry not found.", 404);
   const body = await readBody(request);
-  const description = cleanString(body.description ?? existing.description);
+  const description = cleanString(body.description ?? existing.description, 10000);
   if (!description) return error("Please describe the work completed.");
   const projectId = cleanString(body.project_id ?? existing.project_id, 100);
   if (!(await store.getProject(projectId))) return error("Please select a project.", 400);

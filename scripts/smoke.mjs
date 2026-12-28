@@ -312,6 +312,47 @@ let linkId;
   check("DOC escapes user content", !evil.includes("<script>alert(1)") && !evil.includes("<img src=x"));
 }
 
+// 11g. Multi-line work entry: line breaks kept exactly as written everywhere
+{
+  const multi =
+    "1. Completed content rewriting for three service pages:\n" +
+    "   - Web Design Services\n" +
+    "   - Web Application Development\n\n" +
+    "2. Updated SEO meta titles and descriptions.\n" +
+    "3. Submitted pages for indexing in Google Search Console.";
+  const created = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "Content", description: multi },
+  });
+  check("Multi-line entry stored verbatim with line breaks", created.status === 201 && created.data.log?.description === multi,
+    `status=${created.status} desc=${JSON.stringify(created.data.log?.description)}`);
+  const list = await call(`/api/logs?projectId=${projectId}`);
+  check("Multi-line entry returned verbatim in list", list.data.logs?.some((l) => l.description === multi));
+  // Edit round-trip keeps breaks
+  const edited = await call(`/api/logs/${created.data.log.id}`, {
+    method: "PUT",
+    body: { project_id: projectId, category: "Content", description: multi + "\n4. Shared the audit report." },
+  });
+  check("Edited multi-line entry keeps line breaks", edited.data.log?.description === multi + "\n4. Shared the audit report.");
+  // Long pasted entry (>2000 chars) is not truncated
+  const longText = ("Line of detailed work.\n").repeat(150).trim();
+  const longLog = await call("/api/logs", {
+    method: "POST",
+    body: { project_id: projectId, category: "Content", description: longText },
+  });
+  check("Long pasted entry not truncated", longLog.status === 201 && longLog.data.log?.description === longText,
+    `len=${longLog.data.log?.description?.length} expected=${longText.length}`);
+  // Report copy text + DOC keep the breaks
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const rep = await call(`/api/report?projectId=${projectId}&from=${today}&to=${today}`);
+  check("Report copy text keeps line breaks", rep.data.text?.includes("1. Completed content rewriting for three service pages:\n   - Web Design Services"));
+  const { buildReportDocHtml, buildReportPdf } = await import("../src/lib/reportExport.js");
+  const html = buildReportDocHtml(rep.data);
+  check("DOC keeps line breaks as <br>", html.includes("three service pages:<br>   - Web Design Services<br>   - Web Application Development<br><br>2. Updated SEO meta titles"));
+  const pdfDoc = await buildReportPdf(rep.data);
+  check("PDF with multi-line entry generates", pdfDoc.output("blob").size > 3000);
+}
+
 // 12. Logout + wrong password + correct login
 {
   await call("/api/logout", { method: "POST" });

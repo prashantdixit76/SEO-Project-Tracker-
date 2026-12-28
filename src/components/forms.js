@@ -362,10 +362,15 @@ export function LogForm({ log, projects, defaultProjectId, onDone, onCancel, sho
         <textarea
           value={form.description}
           onChange={set("description")}
-          placeholder="e.g. Published 2 location pages for Austin and Dallas; checked rankings — 5 keywords are now in the top 10"
+          placeholder={"e.g.\n1. Published 2 location pages for Austin and Dallas\n2. Checked rankings — 5 keywords are now in the top 10"}
+          rows={7}
           required
           autoFocus
         />
+        <span className="field-hint">
+          Write or paste it exactly as you want it to appear — line breaks
+          and numbering are kept as written.
+        </span>
       </label>
       <div className="form-grid">
         <label className="field">

@@ -448,7 +448,7 @@ button { font-family: inherit; }
 .timeline .t-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .timeline .t-time { font-size: 12.5px; font-weight: 700; color: var(--accent-dark); text-transform: uppercase; }
 .timeline .t-project { font-size: 14px; font-weight: 700; }
-.timeline .t-desc { font-size: 13.5px; color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
+.timeline .t-desc { font-size: 13.5px; color: var(--text-2); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .timeline .t-actions { display: flex; gap: 4px; margin-top: 6px; }
 
 /* ---------- attention panel ---------- */
@@ -491,10 +491,10 @@ button { font-family: inherit; }
 .list-item:last-child { border-bottom: none; padding-bottom: 2px; }
 .list-main { flex: 1; min-width: 0; }
 .list-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.list-title { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.list-title { font-size: 14.5px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
 .list-title.done { text-decoration: line-through; color: var(--faint); }
 .list-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-.list-notes { font-size: 13.5px; color: var(--text-2); margin-top: 4px; overflow-wrap: anywhere; }
+.list-notes { font-size: 13.5px; color: var(--text-2); margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .list-actions {
   display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
   flex-shrink: 0;
@@ -593,6 +593,7 @@ select {
   border-top: 1px solid #eef0f3;
 }
 .form-hint { font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.field-hint { font-size: 12.5px; color: var(--muted); font-weight: 400; line-height: 1.5; }
 .form-hint svg { flex-shrink: 0; color: var(--faint); }
 
 .filters {
@@ -701,6 +702,7 @@ label.field > span.password-wrap { display: block; position: relative; margin-bo
   background: var(--surface-soft);
   border: 1px solid #eef0f3; border-radius: 11px;
   font-size: 13.5px; color: var(--text-2);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .detail-progress {
@@ -1117,7 +1119,7 @@ label.field > span.password-wrap { display: block; position: relative; margin-bo
 }
 .link-title:hover { color: var(--accent); text-decoration: none; }
 .link-title svg { color: var(--faint); flex-shrink: 0; }
-.link-purpose { font-size: 13px; color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
+.link-purpose { font-size: 13px; color: var(--text-2); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .link-url { font-size: 12px; color: var(--faint); margin-top: 3px; }
 .link-added { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 500; }
 .link-card-actions {
@@ -1248,6 +1250,7 @@ label.field > span.password-wrap { display: block; position: relative; margin-bo
 .report-table td {
   padding: 8px 11px; border-bottom: 1px solid #eef0f3;
   color: var(--text-2); vertical-align: top;
+  white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .report-table tbody tr:nth-child(even) td { background: var(--surface-soft); }
 .report-table .nowrap { white-space: nowrap; }
@@ -1255,7 +1258,7 @@ label.field > span.password-wrap { display: block; position: relative; margin-bo
   list-style: none; margin: 0; padding: 0 24px;
   display: grid; gap: 8px;
 }
-.report-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.report-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-list .badge { flex-shrink: 0; margin-top: 1px; }
 .report-generated {
   margin: 24px; padding-top: 13px;

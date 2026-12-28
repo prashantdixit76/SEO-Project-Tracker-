@@ -55,7 +55,7 @@ export function validateTaskBody(body) {
     status,
     priority,
     due_date: dueDate,
-    notes: cleanString(body.notes),
+    notes: cleanString(body.notes, 5000),
     link: cleanString(body.link, 500),
   };
 }
